@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحكّم بالعين والحاجب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8ebf0;--card:#fff;--ink:#141821;--mut:#5d6575;--ac:#2f4bd8;--ok:#0f9d58;--bd:#d3d8e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 80px;display:grid;gap:16px}
+h1{margin:0;font-size:30px;font-weight:700}
+h2{margin:0 0 10px;font-size:17px;font-weight:600}
+.lead{margin:4px 0 0;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:600;padding:10px 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+button.sec{background:#fff;color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.view{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}
+@media(max-width:700px){.view{grid-template-columns:1fr}}
+#box{position:relative;width:min(300px,100%);aspect-ratio:1;background:#000;border-radius:6px;overflow:hidden}
+#dot{opacity:0;position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;left:50%;top:50%;box-shadow:0 0 14px 3px rgba(255,255,255,.55)}
+#dot.vis{opacity:1}
+#box.down #dot{background:#ffd43b;box-shadow:0 0 18px 6px rgba(255,212,59,.7)}
+.vid{width:160px;height:120px;border-radius:8px;overflow:hidden;background:#222;margin-bottom:10px}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.stat{display:inline-block;padding:3px 12px;border-radius:99px;background:#e8ebf0;font-weight:600}
+.stat.on{background:var(--ok);color:#fff}
+.meter{direction:ltr;height:10px;background:#e8ebf0;border-radius:6px;position:relative;margin:8px 0 2px}
+#mb{height:100%;width:0;background:var(--ac);border-radius:6px}
+#mt{position:absolute;top:-3px;bottom:-3px;left:50%;width:3px;background:#e03131}
+.stage{position:relative;height:190px;border:2px dashed var(--bd);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+#drag{position:absolute;left:62%;top:70px;width:70px;height:70px;border-radius:12px;background:var(--ac);color:#fff;display:grid;place-items:center;font-weight:600;user-select:none;cursor:grab}
+#cur{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid #e03131;border-radius:50%;pointer-events:none;z-index:9998;display:none;transition:transform .08s,background .08s}
+#cur.down{transform:scale(.6);background:rgba(224,49,49,.55)}
+#cal{position:fixed;inset:0;background:#0b0d12;z-index:9999;display:none;color:#fff}
+#cd{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#ffd43b;animation:sh 1.6s ease-out forwards}
+@keyframes sh{from{transform:scale(1.5)}to{transform:scale(.5)}}
+#msg{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:22px;padding:0 20px}
+@media(prefers-reduced-motion:reduce){#cd{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>تحكّم بالعين والحاجب</h1>
+  <p class="lead">الكاميرا تتبّع نظرك وتحرّك المؤشر. ارفع أي حاجب = ضغط، وانزله = إفلات.</p>
+</header>
+
+<section class="card">
+  <div class="row">
+    <button id="bStart">تشغيل الكاميرا</button>
+    <button id="bFs" class="sec">ملء الشاشة</button>
+    <button id="bCal" class="sec" disabled>معايرة الشاشة</button>
+    <button id="bRef" class="sec" disabled>تحسين المعايرة</button>
+    <label class="row" style="gap:6px">حساسية الحاجب
+      <input id="sens" type="range" min="0.3" max="0.8" step="0.05" value="0.5"></label>
+  </div>
+  <p id="st" style="margin:10px 0 0;color:var(--mut)">اضغط «تشغيل الكاميرا» ثم اسمح للمتصفح باستخدامها.</p>
+</section>
+
+<section class="card view">
+  <div>
+    <div class="vid"><video id="v" playsinline muted></video></div>
+    <div id="box"><i id="dot"></i></div>
+  </div>
+  <div>
+    <h2>موضع النظر على الشاشة</h2>
+    <p style="margin:0 0 8px">الدائرة البيضاء داخل المربع تمثّل المكان الذي تنظر إليه في شاشتك.</p>
+    <p style="margin:0 0 8px">حجم الشاشة: <b id="scr"></b></p>
+    <p style="margin:0 0 8px">العين مغمضة أو غير ظاهرة = يختفي المؤشر. وإذا بقيت مغمضة 3 ثوانٍ يُعاد ضبطه، وعند الفتح يظهر مباشرة مكان نظرك.</p>
+    <p style="margin:0 0 8px">الرأس: <b id="hd">—</b></p>
+    <p style="margin:0 0 8px">الحالة: <span id="pst" class="stat">مفلت</span></p>
+    <div class="meter"><div id="mb"></div><div id="mt"></div></div>
+    <small style="color:var(--mut)">مستوى رفع الحاجب (الخط الأحمر = حدّ الضغط)</small>
+    <p id="acc" style="margin:10px 0 0;color:var(--mut)"></p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>منطقة التجربة</h2>
+  <div class="stage" id="stage">
+    <button class="sec" data-n="0">زر ١ (0)</button>
+    <button class="sec" data-n="0">زر ٢ (0)</button>
+    <button class="sec" data-n="0">زر ٣ (0)</button>
+    <div id="drag">اسحبني</div>
+  </div>
+  <p style="color:var(--mut);margin:10px 0 0">انظر إلى زر، ارفع حاجبك ثم أنزله ليُحتسب نقرة. للسحب: أبقِ الحاجب مرفوعاً وحرّك نظرك ثم أنزله.</p>
+</section>
+</main>
+
+<div id="cur"></div>
+<div id="cal"><div id="cd" hidden></div><div id="msg"></div><div id="prog" style="position:absolute;bottom:24px;left:0;right:0;text-align:center;opacity:.7"></div></div>
+
+<script type="module">
+import {FaceLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+const WASM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+const MODEL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const $=id=>document.getElementById(id), video=$('v'), cur=$('cur');
+const S={smp:[],g:0,lam:.003,mdl:null,base:.05,d:.45,bt:.6,pressed:false,nx:.5,ny:.5,calib:false,sink:null,hist:[],vis:false,cs:null,skip:0,did3:false,warm:0,raw:[],lt:0};
+let lm=null,tgt=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const say=t=>$('st').textContent=t;
+const q=(a,p)=>{a=[...a].sort((x,y)=>x-y);return a[Math.floor((a.length-1)*p)]??0};
+const scr=()=>$('scr').textContent=innerWidth+" × "+innerHeight+" بكسل";
+scr();
+const lv=()=>{const s=+$('sens').value;return{on:S.base+s*S.d,off:S.base+s*S.d*.6}};
+
+/* One-Euro filter: ثبات عند التحديق وسرعة عند الحركة */
+class OE{constructor(){this.x=null;this.dx=0}
+  a(c,dt){const r=6.2832*c*dt;return r/(r+1)}
+  f(v,dt){if(this.x===null){this.x=v;this.dx=0;return v}
+    this.dx+=this.a(1,dt)*((v-this.x)/dt-this.dx);
+    this.x+=this.a(.4+.008*Math.abs(this.dx),dt)*(v-this.x);return this.x}}
+let fx=new OE(),fy=new OE();
+
+/* ---------- 3D head pose + gaze geometry ---------- */
+const V={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]};
+V.len=a=>Math.sqrt(V.dot(a,a));V.nrm=a=>V.mul(a,1/V.len(a));
+function feats(L,bl,br){
+  const vw=video.videoWidth,vh=video.videoHeight,P=i=>[L[i].x*vw,L[i].y*vh,L[i].z*vw];S.vw=vw;
+  /* محاور الرأس: يمين، أسفل، وللأمام (نحو الكاميرا) */
+  const R=V.nrm(V.add(V.nrm(V.sub(P(454),P(234))),V.nrm(V.sub(P(263),P(33)))));
+  let D=V.sub(P(152),P(10));D=V.nrm(V.sub(D,V.mul(R,V.dot(D,R))));
+  const O=V.nrm(V.cr(D,R));
+  /* إزاحة القزحية داخل العين على محاور الرأس، وتُوزن كل عين بدرجة انفتاحها */
+  const eo=(i,a,b)=>{const A=P(a),B=P(b),v=V.sub(P(i),V.mul(V.add(A,B),.5)),w=V.len(V.sub(B,A));return [V.dot(v,R)/w,V.dot(v,D)/w]};
+  const e1=eo(468,33,133),e2=eo(473,362,263),w1=Math.max(.05,1-br),w2=Math.max(.05,1-bl),ws=w1+w2;
+  const A=P(33),B=P(263),em=V.mul(V.add(A,B),.5),d3=V.len(V.sub(B,A));
+  const Ot=S.mdl&&S.mdl.zs<0?V.cr([D[0],D[1],-D[2]],[R[0],R[1],-R[2]]):O;
+  S.tel={yaw:Math.atan2(Ot[0],-Ot[2])*57.3,pit:Math.asin(Math.max(-1,Math.min(1,-Ot[1])))*57.3,roll:Math.atan2(R[1],R[0])*57.3,
+    x:(em[0]-vw/2)*90/d3,y:(em[1]-vh/2)*90/d3,z:(S.mdl?S.mdl.th[0]:.8*vw)*90/d3};
+  return [em[0]-vw/2,em[1]-vh/2,d3,R[0],R[1],R[2],D[0],D[1],D[2],(e1[0]*w1+e2[0]*w2)/ws,(e1[1]*w1+e2[1]*w2)/ws];
+}
+function hud(){const t=S.tel;$('hd').textContent="التفاف "+t.yaw.toFixed(0)+"° | رفع/خفض "+t.pit.toFixed(0)+"° | ميل "+t.roll.toFixed(0)+"° | المسافة "+(t.z/10).toFixed(0)+" سم | يمين/يسار "+(t.x/10).toFixed(0)+" | أعلى/أسفل "+(t.y/10).toFixed(0)+(t.z<300?" ⚠ ابتعد قليلاً":t.z>900?" ⚠ اقترب":"")}
+
+/* ---------- regression (تربيعي + ridge) ---------- */
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];for(let r=i+1;r<n;r++){const k=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=k*A[i][c];b[r]-=k*b[i]}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
+function fit(X,y,lam){const n=X[0].length,A=Array.from({length:n},()=>Array(n).fill(0)),b=Array(n).fill(0);
+  X.forEach((x,k)=>{for(let i=0;i<n;i++){b[i]+=x[i]*y[k];for(let j=0;j<n;j++)A[i][j]+=x[i]*x[j]}});
+  for(let i=1;i<n;i++)A[i][i]+=lam;return solve(A,b)}
+const dot=(w,f)=>w.reduce((s,v,i)=>s+v*f[i],0);
+/* ---------- نموذج النظر الفيزيائي: الرأس + العين + مستوى الشاشة ---------- */
+const cl=v=>Math.min(1,Math.max(0,v));
+const CLP=[[300,4000],[.15,1.2],[.15,1.2],[-.4,.4],[-.4,.4],[-3000,3000],[-3000,3000],[60,3000],[60,3000],[-.8,.8]];
+const lim=t=>t.map((v,i)=>Math.min(CLP[i][1],Math.max(CLP[i][0],v)));
+/* th = [بعد بؤري، قياس العين x، y، انحياز x، y، موضع الشاشة x، y (مم)، عرض، ارتفاع الشاشة (مم)، ميل الشاشة] */
+function mdlEval(th,b){
+  const d3=b[2],Z=th[0]*90/d3,X=b[0]*90/d3,Y=b[1]*90/d3;
+  let sx=b[9]/th[1]+th[3],sy=b[10]/th[2]+th[4];
+  const nn=Math.hypot(sx,sy);if(nn>.9){sx*=.9/nn;sy*=.9/nn}
+  const sz=Math.sqrt(1-sx*sx-sy*sy),R=[b[3],b[4],b[5]],D=[b[6],b[7],b[8]],O=V.cr(D,R);
+  const g=[R[0]*sx+D[0]*sy+O[0]*sz,R[1]*sx+D[1]*sy+O[1]*sz,R[2]*sx+D[2]*sy+O[2]*sz];
+  const ta=th[9],t=(ta*Y-Z)/Math.min(g[2]-ta*g[1],-.2);
+  return [(X+g[0]*t-th[5])/th[7],(Y+g[1]*t-th[6])/th[8]];
+}
+const resid=(th,D)=>{const r=[];for(const s of D){const o=mdlEval(th,s.b);r.push((o[0]-s.x)*innerWidth,(o[1]-s.y)*innerHeight)}return r};
+const sq=r=>r.reduce((a,v)=>a+v*v,0);
+function lmFit(D,th,iters){
+  let r=resid(th,D),c=sq(r),mu=.01;
+  for(let it=0;it<iters;it++){
+    const J=th.map((v,i)=>{const h=Math.max(Math.abs(v),.05)*1e-4,p=[...th],m=[...th];p[i]+=h;m[i]-=h;const a=resid(p,D),e=resid(m,D);return a.map((x,k)=>(x-e[k])/(2*h))});
+    const A=J.map(a=>J.map(b=>a.reduce((s,v,k)=>s+v*b[k],0))),g=J.map(a=>a.reduce((s,v,k)=>s+v*r[k],0));
+    let ok=false;
+    for(let tr=0;tr<8&&!ok;tr++){
+      const A2=A.map((row,i)=>row.map((v,j)=>i==j?v*(1+mu)+1e-9:v));
+      const dx=solve(A2,g.map(v=>-v)),tn=lim(th.map((v,i)=>v+dx[i])),rn=resid(tn,D),cn=sq(rn);
+      if(cn<c){th=tn;r=rn;c=cn;mu=Math.max(mu/3,1e-7);ok=true}else mu*=5;
+    }
+    if(!ok)break;
+  }
+  return [th,c];
+}
+/* إشارة z في معلمات الوجه: نجرّب الاتجاهين ونختار الأدق (يحلّ مشكلة انعكاس الرأس) */
+const flz=b=>{const c=[...b];c[5]=-c[5];c[8]=-c[8];return c};
+function fitOne(D,th0){
+  const sub=D.length>450?D.filter((_,i)=>i%Math.ceil(D.length/450)==0):D,pw=innerWidth*.2646,ph=innerHeight*.2646;
+  const starts=th0?[th0]:[.6,1,1.6,2.5].map(s=>[.8*(S.vw||1280),.42,.42,0,0,-pw*s/2,10,pw*s,ph*s,0]);
+  let th,c=1e18;
+  for(const t0 of starts){const [t,cc]=lmFit(sub,t0,22);if(cc<c){c=cc;th=t}}
+  const r=resid(th,sub),er=[];for(let i=0;i<r.length;i+=2)er.push(Math.hypot(r[i],r[i+1]));
+  const cut=q(er,.88),keep=sub.filter((_,i)=>er[i]<=cut),[t2,c2]=lmFit(keep,th,16);
+  return [t2,c2/keep.length];
+}
+function train(D,prev){
+  let best=null;
+  for(const zs of prev?[prev.zs]:[1,-1]){
+    const [th,mc]=fitOne(zs<0?D.map(s=>({...s,b:flz(s.b)})):D,prev&&prev.th);
+    if(!best||mc<best.mc)best={th,mc,zs};
+  }
+  const m={th:best.th,zs:best.zs,res:[]},gm=new Map();
+  D.forEach(s=>{const o=base(m,s.b),g=gm.get(s.p)||{x:s.x,y:s.y,rx:0,ry:0,n:0};g.rx+=s.x-o[0];g.ry+=s.y-o[1];g.n++;gm.set(s.p,g)});
+  m.res=[...gm.values()].map(g=>({x:g.x,y:g.y,rx:g.rx/g.n,ry:g.ry/g.n}));
+  return m;
+}
+const base=(m,b)=>{const o=mdlEval(m.th,m.zs<0?flz(b):b);return [cl(o[0]),cl(o[1])]};
+/* تصحيح محلي يُصفّر بقايا الخطأ حول كل نقطة معايرة */
+function pred(m,b){
+  const p=base(m,b);let w=0,rx=0,ry=0;
+  for(const r of m.res){const k=Math.exp(-((p[0]-r.x)**2+(p[1]-r.y)**2)/.0392);w+=k;rx+=k*r.rx;ry+=k*r.ry}
+  const s=1/(w+.4);return [cl(p[0]+rx*s),cl(p[1]+ry*s)];
+}
+
+/* ---------- calibration ---------- */
+const G=[.05,.275,.5,.725,.95],PTS=[];
+G.forEach((y,i)=>(i%2?[...G].reverse():G).forEach(x=>PTS.push([x,y])));
+const MP=[[.5,.5],[.06,.06],[.94,.06],[.06,.94],[.94,.94],[.5,.06],[.5,.94],[.06,.5],[.94,.5]];
+async function collect(ms){const a=[];S.sink=(f,b,bl)=>a.push([f,b,bl]);await sleep(ms);S.sink=null;return a}
+async function grab(px,py,settle,ms,move){
+  const cd=$('cd');cd.hidden=false;cd.style.left=px*100+'%';cd.style.top=py*100+'%';
+  cd.style.animation='none';void cd.offsetWidth;cd.style.animation='';
+  await sleep(settle);
+  const s=(await collect(ms)).filter(a=>a[2]<.5);
+  if(move)return s.filter((a,j)=>j%2==0);
+  if(s.length<8)return [];
+  const mx=q(s.map(a=>a[0][9]),.5),my=q(s.map(a=>a[0][10]),.5),dd=s.map(a=>Math.hypot(a[0][9]-mx,a[0][10]-my)),cut=q(dd,.75);
+  return s.filter((a,j)=>dd[j]<=cut);
+}
+function build(D){S.mdl=train(D,S.mdl)}
+async function verify(n){
+  const errs=[],add=[];
+  for(let i=0;i<n;i++){
+    $('prog').textContent="اختبار "+(i+1)+" من "+n;
+    const px=.08+Math.random()*.84,py=.08+Math.random()*.84,s=await grab(px,py,600,1000,false);
+    s.forEach(a=>{const o=pred(S.mdl,a[0]);errs.push(Math.hypot((o[0]-px)*innerWidth,(o[1]-py)*innerHeight));add.push({p:S.g,b:a[0],x:px,y:py})});S.g++;
+  }
+  $('cd').hidden=true;$('prog').textContent="";
+  if(!errs.length)return;
+  const med=q(errs,.5),p9=q(errs,.9);
+  S.smp.push(...add);build(S.smp);
+  $('acc').textContent="اختبار على نقاط جديدة: الخطأ الوسيط "+Math.round(med)+" بكسل، و90% من القراءات أقل من "+Math.round(p9)+" بكسل (أُضيفت هذه النقاط للمعايرة).";
+}
+async function calibrate(){
+  S.calib=true;S.mdl=null;S.smp=[];S.g=0;hide();$('bRef').disabled=true;
+  const cal=$('cal'),msg=$('msg'),cd=$('cd'),pg=$('prog');cal.style.display='block';
+  msg.textContent="اجلس بوضع مريح وانظر إلى كل نقطة صفراء حتى تختفي. المعايرة تأخذ حوالي دقيقتين.";cd.hidden=true;await sleep(3500);msg.textContent="";
+  const brows=[],opens=[],push=(s,px,py)=>{s.forEach(a=>{brows.push(a[1]);opens.push(a[2]);S.smp.push({p:S.g,b:a[0],x:px,y:py})});S.g++};
+  for(let i=0;i<PTS.length;i++){pg.textContent="نقطة "+(i+1)+" من "+PTS.length;push(await grab(PTS[i][0],PTS[i][1],600,1000,false),PTS[i][0],PTS[i][1])}
+  cd.hidden=true;pg.textContent="";
+  msg.textContent="الآن حرّك رأسك ببطء (يمين، يسار، أقرب، أبعد، التفاف، ميلان) وعيناك على النقطة";await sleep(3500);msg.textContent="";
+  for(let i=0;i<MP.length;i++){pg.textContent="حركة الرأس "+(i+1)+" من "+MP.length;push(await grab(MP[i][0],MP[i][1],400,2800,true),MP[i][0],MP[i][1])}
+  cd.hidden=true;pg.textContent="";S.base=q(brows,.5);
+  const pk=[];
+  for(const side of ["الأيسر","الأيمن"]){
+    msg.textContent="ارفع حاجبك "+side+" وأبقِه مرفوعاً";await sleep(900);
+    pk.push(q((await collect(1600)).map(x=>x[1]),.9));
+    msg.textContent="أنزله";await sleep(800);
+  }
+  const d=Math.min(...pk)-S.base;S.d=d>.15?d:.45;
+  msg.textContent="غمّض عينيك حتى تقرأ «افتح»";await sleep(700);
+  const cm=q((await collect(1500)).map(x=>x[2]),.5),om=q(opens,.97);
+  S.bt=cm-om>.15?Math.min(.85,Math.max(.4,(cm+om)/2)):.6;
+  msg.textContent="افتح عينيك";await sleep(800);
+  if(S.smp.length<120){cal.style.display='none';S.calib=false;say("لم يُرصد وجهك بشكل كافٍ، أعد المعايرة بإضاءة أفضل.");return}
+  msg.textContent="جارٍ حساب المعايرة…";await sleep(60);build(S.smp);msg.textContent="";
+  await verify(8);
+  cal.style.display='none';S.calib=false;S.warm=0;S.raw=[];S.cs=null;$('bRef').disabled=false;
+  say("تمت المعايرة. افتح عينيك وانظر للهدف، سيظهر المؤشر مكان نظرك.");
+}
+async function refine(){
+  if(!S.mdl)return;S.calib=true;hide();
+  const cal=$('cal');cal.style.display='block';$('cd').hidden=true;
+  $('msg').textContent="انظر إلى كل نقطة جديدة؛ تُضاف للمعايرة وتحسّنها.";await sleep(2200);$('msg').textContent="";
+  await verify(10);cal.style.display='none';S.calib=false;S.warm=0;S.raw=[];S.cs=null;say("تم تحسين المعايرة.");
+}
+
+/* ---------- synthetic mouse ---------- */
+const ev=(t,el,x,y)=>el.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window,button:0,buttons:t==='mouseup'?0:1}));
+const pos=()=>[S.nx*innerWidth,S.ny*innerHeight];
+function press(){
+  if(S.hist.length){[S.nx,S.ny]=S.hist[0];fx.x=S.nx*innerWidth;fy.x=S.ny*innerHeight}
+  S.pressed=true;cur.classList.add('down');$('box').classList.add('down');draw();
+  const [x,y]=pos();tgt=document.elementFromPoint(x,y);
+  if(tgt){tgt.focus?.();ev('mousedown',tgt,x,y)}
+  $('pst').textContent="ضغط";$('pst').classList.add('on');
+}
+function release(){
+  S.pressed=false;cur.classList.remove('down');$('box').classList.remove('down');
+  const [x,y]=pos(),el=document.elementFromPoint(x,y);
+  if(el)ev('mouseup',el,x,y);
+  if(tgt&&el===tgt)tgt.click?.();
+  tgt=null;$('pst').textContent="مفلت";$('pst').classList.remove('on');
+}
+function draw(){
+  if(!S.vis)return;
+  const [x,y]=pos();cur.style.display='block';cur.style.left=x+'px';cur.style.top=y+'px';
+  $('dot').style.left=S.nx*100+'%';$('dot').style.top=S.ny*100+'%';$('dot').classList.add('vis');
+  if(S.pressed)ev('mousemove',document.elementFromPoint(x,y)||document.body,x,y);
+}
+function hide(){
+  if(S.pressed)release();
+  S.vis=false;S.warm=0;S.hist=[];cur.style.display='none';$('dot').classList.remove('vis');
+}
+function hardReset(){hide();S.raw=[];fx=new OE();fy=new OE();say("تمت إعادة الضبط بعد 3 ثوانٍ. افتح عينيك وانظر للهدف.")}
+
+/* ---------- per-frame ---------- */
+function frame(r,ts){
+  const dt=Math.min(.1,Math.max(.01,(ts-S.lt)/1000));S.lt=ts;
+  const L=r.faceLandmarks?.[0];let blink=0,b=0,bL=0,bR=0;
+  if(L){const bs=r.faceBlendshapes[0].categories,g=n=>bs.find(c=>c.categoryName===n)?.score||0;
+    bL=g('eyeBlinkLeft');bR=g('eyeBlinkRight');blink=Math.min(bL,bR);b=Math.max(g('browOuterUpLeft'),g('browOuterUpRight'))}
+  const f=L?feats(L,bL,bR):null;if(f)hud();
+  if(S.sink&&f)S.sink(f,b,blink);
+  const t=lv();
+  $('mb').style.width=Math.min(100,b*100)+'%';$('mt').style.left=Math.min(100,t.on*100)+'%';
+  if(S.calib||!S.mdl)return;
+  /* العين مغمضة أو الوجه غير ظاهر */
+  const wide=L&&(Math.abs(S.tel.yaw)>50||Math.abs(S.tel.pit)>45);
+  if(!L||blink>S.bt||wide){
+    if(S.cs===null)S.cs=ts;
+    const dur=ts-S.cs;S.skip=3;
+    if(dur>150&&S.vis){hide();say(wide?"الرأس ملتف أكثر من اللازم — المؤشر مخفي.":L?"العين مغمضة — المؤشر مخفي.":"لا أرى وجهك — المؤشر مخفي.")}
+    if(dur>=3000&&!S.did3){S.did3=true;hardReset()}
+    return;
+  }
+  S.cs=null;S.did3=false;
+  if(S.skip>0){S.skip--;return}           /* تجاهل أول إطارات بعد فتح العين */
+  const p=pred(S.mdl,f);S.raw.push(p);if(S.raw.length>3)S.raw.shift();
+  const mp=[q(S.raw.map(a=>a[0]),.5),q(S.raw.map(a=>a[1]),.5)];
+  if(!S.vis){                              /* الظهور مباشرة في مكان النظر */
+    if(++S.warm<4)return;
+    S.nx=mp[0];S.ny=mp[1];fx=new OE();fy=new OE();fx.f(S.nx*innerWidth,dt);fy.f(S.ny*innerHeight,dt);
+    S.vis=true;S.hist=[];say("المؤشر يتبع نظرك. ارفع الحاجب للضغط.");draw();return;
+  }
+  if(S.pressed||b<S.base+(t.on-S.base)*.5){
+    S.nx=fx.f(mp[0]*innerWidth,dt)/innerWidth;S.ny=fy.f(mp[1]*innerHeight,dt)/innerHeight;
+    S.hist.push([S.nx,S.ny]);if(S.hist.length>8)S.hist.shift();
+  }
+  if(!S.pressed&&b>t.on)press();else if(S.pressed&&b<t.off)release();
+  draw();
+}
+
+/* ---------- start ---------- */
+let last=-1;
+function loop(){
+  if(video.readyState>=2&&video.currentTime!==last){last=video.currentTime;frame(lm.detectForVideo(video,performance.now()),performance.now())}
+  requestAnimationFrame(loop);
+}
+$('bStart').onclick=async()=>{
+  $('bStart').disabled=true;say("جارٍ تحميل نموذج تتبّع الوجه (يحتاج إنترنت)…");
+  try{
+    const fs=await FilesetResolver.forVisionTasks(WASM);
+    const o=d=>({baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
+    try{lm=await FaceLandmarker.createFromOptions(fs,o('GPU'))}catch(e){lm=await FaceLandmarker.createFromOptions(fs,o('CPU'))}
+    video.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}});
+    await video.play();$('bCal').disabled=false;
+    say("الكاميرا تعمل. اضغط «ملء الشاشة» (اختياري) ثم «معايرة الشاشة».");loop();
+  }catch(e){say("تعذّر التشغيل: "+(e.message||e)+" — تأكد من السماح بالكاميرا ومن الاتصال بالإنترنت.");$('bStart').disabled=false}
+};
+$('bCal').onclick=calibrate;$('bRef').onclick=refine;
+$('bFs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+addEventListener('resize',()=>{scr();if(S.mdl&&!S.calib){S.mdl=null;S.smp=[];$('bRef').disabled=true;hide();say("تغيّر حجم النافذة — أعد المعايرة.")}});
+
+/* ---------- demo ---------- */
+document.querySelectorAll('.stage button').forEach(b=>b.addEventListener('click',()=>{
+  const n=+b.dataset.n+1;b.dataset.n=n;b.textContent=b.textContent.replace(/\(\d+\)/,'('+n+')')}));
+const dg=$('drag'),st=$('stage');let off=null;
+dg.addEventListener('mousedown',e=>{const r=dg.getBoundingClientRect();off=[e.clientX-r.left,e.clientY-r.top]});
+document.addEventListener('mousemove',e=>{if(!off)return;const r=st.getBoundingClientRect();
+  dg.style.left=Math.max(0,Math.min(r.width-70,e.clientX-r.left-off[0]))+'px';
+  dg.style.top=Math.max(0,Math.min(r.height-70,e.clientY-r.top-off[1]))+'px'});
+document.addEventListener('mouseup',()=>off=null);
+
+</script>
+</body>
+</html>
