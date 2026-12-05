@@ -170,7 +170,7 @@ function mdlEval(th,b){
   const ta=th[9],t=(ta*Y-Z)/Math.min(g[2]-ta*g[1],-.2);
   return [(X+g[0]*t-th[5])/th[7],(Y+g[1]*t-th[6])/th[8]];
 }
-const resid=(th,D)=>{const r=[];for(const s of D){const o=mdlEval(th,s.b);r.push((o[0]-s.x)*innerWidth,(o[1]-s.y)*innerHeight)}return r};
+const resid=(th,D,wt=true)=>{const r=[];for(const s of D){const o=mdlEval(th,s.b),k=wt?Math.sqrt(s.w||1):1;r.push((o[0]-s.x)*innerWidth*k,(o[1]-s.y)*innerHeight*k)}return r};
 const sq=r=>r.reduce((a,v)=>a+v*v,0);
 function lmFit(D,th,iters){
   let r=resid(th,D),c=sq(r),mu=.01;
@@ -190,11 +190,11 @@ function lmFit(D,th,iters){
 /* إشارة z في معلمات الوجه: نجرّب الاتجاهين ونختار الأدق (يحلّ مشكلة انعكاس الرأس) */
 const flz=b=>{const c=[...b];c[5]=-c[5];c[8]=-c[8];return c};
 function fitOne(D,th0){
-  const sub=D.length>450?D.filter((_,i)=>i%Math.ceil(D.length/450)==0):D,pw=innerWidth*.2646,ph=innerHeight*.2646;
+  const sub=D.length>800?D.filter((_,i)=>i%Math.ceil(D.length/800)==0):D,pw=innerWidth*.2646,ph=innerHeight*.2646;
   const starts=th0?[th0]:[.6,1,1.6,2.5].map(s=>[.8*(S.vw||1280),.42,.42,0,0,-pw*s/2,10,pw*s,ph*s,0]);
   let th,c=1e18;
   for(const t0 of starts){const [t,cc]=lmFit(sub,t0,22);if(cc<c){c=cc;th=t}}
-  const r=resid(th,sub),er=[];for(let i=0;i<r.length;i+=2)er.push(Math.hypot(r[i],r[i+1]));
+  const r=resid(th,sub,false),er=[];for(let i=0;i<r.length;i+=2)er.push(Math.hypot(r[i],r[i+1]));
   const cut=q(er,.88),keep=sub.filter((_,i)=>er[i]<=cut),[t2,c2]=lmFit(keep,th,16);
   return [t2,c2/keep.length];
 }
@@ -205,7 +205,7 @@ function train(D,prev){
     if(!best||mc<best.mc)best={th,mc,zs};
   }
   const m={th:best.th,zs:best.zs,res:[]},gm=new Map();
-  D.forEach(s=>{const o=base(m,s.b),g=gm.get(s.p)||{x:s.x,y:s.y,rx:0,ry:0,n:0};g.rx+=s.x-o[0];g.ry+=s.y-o[1];g.n++;gm.set(s.p,g)});
+  D.forEach(s=>{if(s.nr)return;const o=base(m,s.b),g=gm.get(s.p)||{x:s.x,y:s.y,rx:0,ry:0,n:0};g.rx+=s.x-o[0];g.ry+=s.y-o[1];g.n++;gm.set(s.p,g)});
   m.res=[...gm.values()].map(g=>({x:g.x,y:g.y,rx:g.rx/g.n,ry:g.ry/g.n}));
   return m;
 }
@@ -232,7 +232,11 @@ async function grab(px,py,settle,ms,move){
   const mx=q(s.map(a=>a[0][9]),.5),my=q(s.map(a=>a[0][10]),.5),dd=s.map(a=>Math.hypot(a[0][9]-mx,a[0][10]-my)),cut=q(dd,.75);
   return s.filter((a,j)=>dd[j]<=cut);
 }
-function build(D){S.mdl=train(D,S.mdl)}
+function build(D){                                   /* وزن متوازن: كل نقطة نظر تأخذ وزنها مهما كان عدد عيّناتها */
+  const n=new Map();D.forEach(s=>n.set(s.p,(n.get(s.p)||0)+1));
+  D.forEach(s=>s.w=Math.min(2,(s.gw||1)*30/n.get(s.p)));
+  S.mdl=train(D,S.mdl);
+}
 async function verify(n){
   const errs=[],add=[];
   for(let i=0;i<n;i++){
@@ -241,10 +245,11 @@ async function verify(n){
     s.forEach(a=>{const o=pred(S.mdl,a[0]);errs.push(Math.hypot((o[0]-px)*innerWidth,(o[1]-py)*innerHeight));add.push({p:S.g,b:a[0],x:px,y:py})});S.g++;
   }
   $('cd').hidden=true;$('prog').textContent="";
-  if(!errs.length)return;
+  if(!errs.length)return 0;
   const med=q(errs,.5),p9=q(errs,.9);
   S.smp.push(...add);build(S.smp);
   $('acc').textContent="اختبار على نقاط جديدة: الخطأ الوسيط "+Math.round(med)+" بكسل، و90% من القراءات أقل من "+Math.round(p9)+" بكسل (أُضيفت هذه النقاط للمعايرة).";
+  return med;
 }
 /* ======== معايرة موجّهة بالكامل (على طريقة بصمة الوجه) ======== */
 const YN=30,PN=20,NS=12,DA=Math.PI*2/NS,LV=[.42,.8],ZMIN=320,ZMAX=900;
@@ -361,7 +366,7 @@ async function headPhase(){
   const cd=$('cd');cd.hidden=false;cd.style.left='50%';cd.style.top='50%';cd.style.animation='none';cd.style.transform='scale(.7)';
   chipsE.style.display='flex';[...chipsE.children].forEach(x=>x.classList.remove('ok'));
   const [cR,cTL,cTR,cN,cF]=chipsE.children,z0=S.nu.z,acc=[];let n=0,cand='',cT=0,shown='';
-  const add=(f,b,bl)=>{if(bl<.5&&(n++%2===0)&&acc.length<420)acc.push([f,b,bl])};
+  const add=(t,f,b,bl)=>{if(bl<.35&&Math.abs(t.yaw)<=28&&Math.abs(t.pit)<=19&&(n++%3===0)&&acc.length<240)acc.push([f,b,bl])};
   const mark=(l,k)=>{if(!RG.cells[l][k]){RG.cells[l][k]=true;tick()}};
   const cnt=()=>RG.cells[0].filter(Boolean).length+RG.cells[1].filter(Boolean).length;
   const lost=()=>{RG.live=null;setMsg("لا أرى وجهك","ارجع أمام الكاميرا",1);return false};
@@ -370,7 +375,7 @@ async function headPhase(){
   const okR=await stepRun(90000,(t,f,b,bl)=>{
     if(!t)return lost();
     const dx=-t.yaw/YN,dy=-t.pit/PN,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
-    RG.live=[dx,dy];add(f,b,bl);
+    RG.live=[dx,dy];add(t,f,b,bl);
     if(r>=LV[0]){const k=((Math.round(a/DA)%NS)+NS)%NS;mark(0,k);if(r>=LV[1])mark(1,k)}
     const L=RG.cells[0].every(Boolean)?1:0;let bk=-1,bd=9;
     for(let k=0;k<NS;k++)if(!RG.cells[L][k]){const d=Math.abs(angD(a,k*DA));if(d<bd){bd=d;bk=k}}
@@ -396,7 +401,7 @@ async function headPhase(){
     const hd=holder();
     const ok=await stepRun(25000,(t,f,b,bl)=>{
       if(!t)return lost();
-      live(t);add(f,b,bl);
+      live(t);add(t,f,b,bl);
       setMsg("مِل رأسك نحو كتفك "+side,"كأنك تقرّب أذنك من كتفك — وعيناك على النقطة");
       return hd(sg*t.roll>=15,350);
     });
@@ -408,7 +413,7 @@ async function headPhase(){
     const hd=holder();
     const ok=await stepRun(25000,(t,f,b,bl)=>{
       if(!t)return lost();
-      live(t);add(f,b,bl);
+      live(t);add(t,f,b,bl);
       setMsg(near?"اقترب من الشاشة ببطء":"ابتعد عن الشاشة ببطء","أبقِ عينيك على النقطة");
       return hd(near?t.z<=Math.max(.86*z0,ZMIN*.9):t.z>=1.15*z0,350);
     });
@@ -427,7 +432,7 @@ async function grabHead(px,py){
   const acc=[];let n=0,y0=1e9,y1=-1e9,p0=1e9,p1=-1e9;const t0=performance.now();
   await stepRun(7000,(t,f,b,bl)=>{
     if(!t){setMsg("لا أرى وجهك","",1);return false}
-    if(bl<.5&&(n++%2===0))acc.push([f,b,bl]);
+    if(bl<.35&&Math.abs(t.yaw)<=28&&Math.abs(t.pit)<=19&&(n++%2===0))acc.push([f,b,bl]);
     y0=Math.min(y0,t.yaw);y1=Math.max(y1,t.yaw);p0=Math.min(p0,t.pit);p1=Math.max(p1,t.pit);
     const nY=y1-y0<18,nP=p1-p0<12;let m="عيناك على النقطة — حرّك رأسك ببطء";
     if(nY&&nP)m="عيناك على النقطة — حرّك رأسك يميناً ويساراً ثم للأعلى والأسفل";
@@ -469,25 +474,25 @@ async function grabEye(px,py,need){
   return acc.filter((a,j)=>dd[j]<=cut);
 }
 const snake=(xs,ys)=>{const o=[];ys.forEach((y,i)=>(i%2?[...xs].reverse():xs).forEach(x=>o.push([x,y])));return o};
-const C7=[.04,.19,.34,.5,.66,.81,.96];
+const C7=[.05,.2,.35,.5,.65,.8,.95];
 const EXT=[[.98,.98],[.5,.98],[.02,.98],[.02,.5],[.02,.02],[.5,.02],[.98,.02],[.98,.5]];
-const eyePts=hi=>hi?[...snake(C7,G),...EXT]:[...PTS,...EXT.filter((_,i)=>i%2===0)];
+const eyePts=hi=>hi?snake(C7,G):PTS;
 
 async function calibrate(){
   S.calib=true;S.mdl=null;S.smp=[];S.g=0;hide();$('bRef').disabled=true;
   const cal=$('cal'),cd=$('cd'),pg=$('prog'),hi=$('qual').value==='hi';
   cal.style.display='block';cd.hidden=true;sizeCv();place('center');
-  const brows=[],opens=[],push=(s,px,py)=>{s.forEach(a=>{brows.push(a[1]);opens.push(a[2]);S.smp.push({p:S.g,b:a[0],x:px,y:py})});S.g++};
+  const brows=[],opens=[],push=(s,px,py,gw=1,nr=false)=>{s.forEach(a=>{brows.push(a[1]);opens.push(a[2]);S.smp.push({p:S.g,b:a[0],x:px,y:py,gw,nr})});S.g++};
   setMsg("المعايرة على مرحلتين: الرأس ثم العين","اجلس بوضع مريح. النظام يخبرك بما تفعل ويعرف تلقائياً متى تنتهي كل خطوة.");
   await sleep(4500);
   /* 0) الموضع والمسافة */
   await settle("ضبط الموضع");
   /* 1) الرأس */
   place('top');setMsg("المرحلة ١: الرأس","انظر إلى النقطة في المنتصف وحرّك رأسك لتكمل الدائرتين، مثل بصمة الوجه.");await sleep(3500);
-  push(await headPhase(),.5,.5);
+  push(await headPhase(),.5,.5,1.2,true);
   place('center');setMsg("حرّك رأسك وعيناك على النقاط","تظهر نقطة تلو الأخرى؛ يخبرك النظام أي اتجاه ينقصه.");await sleep(3000);
   const mp=hi?MP:MP.slice(0,5);
-  for(let i=0;i<mp.length;i++){pg.textContent="حركة الرأس "+(i+1)+" من "+mp.length;push(await grabHead(mp[i][0],mp[i][1]),mp[i][0],mp[i][1])}
+  for(let i=0;i<mp.length;i++){pg.textContent="حركة الرأس "+(i+1)+" من "+mp.length;push(await grabHead(mp[i][0],mp[i][1]),mp[i][0],mp[i][1],.7)}
   cd.hidden=true;pg.textContent="";
   /* 2) العين */
   await settle("ارجع لوضعك المريح قبل مرحلة العين");
@@ -513,7 +518,12 @@ async function calibrate(){
   setMsg("افتح عينيك","");await sleep(800);
   if(S.smp.length<120){cal.style.display='none';S.calib=false;say("لم يُرصد وجهك بشكل كافٍ، أعد المعايرة بإضاءة أفضل.");return}
   setMsg("جارٍ حساب المعايرة…","");await sleep(60);build(S.smp);setMsg("","");
-  await verify(8);
+  place('center');
+  let med=await verify(hi?10:8);
+  for(let r=0;hi&&r<2&&med>55;r++){                       /* الخطأ لا يزال كبيراً: جولة اختبار وتحسين إضافية */
+    setMsg("نحسّن الدقة — انظر إلى النقاط الجديدة","الخطأ الحالي "+Math.round(med)+" بكسل");await sleep(1500);setMsg("","");
+    med=await verify(8);
+  }
   try{speechSynthesis.cancel()}catch(e){}
   cd.style.transform='';cal.style.display='none';S.calib=false;S.warm=0;S.raw=[];S.cs=null;$('bRef').disabled=false;
   say("تمت المعايرة. افتح عينيك وانظر للهدف، سيظهر المؤشر مكان نظرك.");
