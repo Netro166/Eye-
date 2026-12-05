@@ -989,7 +989,7 @@ const EXT=[[.98,.98],[.5,.98],[.02,.98],[.02,.5],[.02,.02],[.5,.02],[.98,.02],[.
 const eyePts=hi=>hi?snake(C7,G):PTS;
 
 async function calibrate(){
-  S.calib=true;S.mdl=null;S.smp=[];S.g=0;S.bias=[0,0];S.rs=false;S.ad={n:0,e:[]};S.needSync=false;S.dis=0;S.dv=null;S.cks=[];S.ac.k=0;S.ac.fit=0;hide();closeTest();$('bRef').disabled=true;$('bSync').disabled=true;$('bTest').disabled=true;
+  S.rw=[innerWidth,innerHeight];S.calib=true;S.mdl=null;S.smp=[];S.g=0;S.bias=[0,0];S.rs=false;S.ad={n:0,e:[]};S.needSync=false;S.dis=0;S.dv=null;S.cks=[];S.ac.k=0;S.ac.fit=0;hide();closeTest();$('bRef').disabled=true;$('bSync').disabled=true;$('bTest').disabled=true;
   const cal=$('cal'),cd=$('cd'),pg=$('prog'),hi=$('qual').value==='hi';
   cal.style.display='block';cd.hidden=true;sizeCv();place('center');
   const brows=[],opens=[],push=(s,px,py,gw=1,nr=false)=>{s.forEach(a=>{brows.push(a[1]);opens.push(a[2]);S.smp.push({p:S.g,b:a[0],x:px,y:py,gw,nr})});S.g++};
@@ -1050,7 +1050,7 @@ async function refine(){
 
 /* ======== المزامنة السريعة: تعيد ضبط الانحياز وموضع الشاشة بخمس نقاط (بعد تحريك الكاميرا أو تغيّر وضعيتك) ======== */
 async function syncNow(){
-  if(!S.mdl)return;S.calib=true;hide();closeTest();
+  if(!S.mdl)return;S.rw=[innerWidth,innerHeight];S.calib=true;hide();closeTest();
   const cal=$('cal'),cd=$('cd'),pg=$('prog');cal.style.display='block';cd.hidden=true;sizeCv();place('top');
   setMsg("مزامنة سريعة","اجلس كما تستخدم الجهاز عادةً ثم انظر إلى كل نقطة.");await sleep(2500);
   await settle("اجلس بوضعك المعتاد");
@@ -1264,7 +1264,9 @@ camSel.onchange=async()=>{
 };
 $('bCal').onclick=calibrate;$('bRef').onclick=refine;$('bSync').onclick=syncNow;
 $('bFs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-addEventListener('resize',()=>{scr();if(RG.on)sizeCv();if(S.mdl&&!S.calib){S.mdl=null;S.smp=[];S.cks=[];$('bRef').disabled=true;$('bSync').disabled=true;$('bTest').disabled=true;hide();closeTest();say("تغيّر حجم النافذة — أعد المعايرة.")}});
+/* تغيّر بسيط (شريط العنوان عند التمرير، شريط التمرير) لا يُبطل المعايرة؛ فقط التغيّر الكبير */
+const resizedALot=()=>{const [w,h]=S.rw||[innerWidth,innerHeight];return Math.abs(innerWidth-w)/w>.15||Math.abs(innerHeight-h)/h>.15};
+addEventListener('resize',()=>{scr();if(RG.on)sizeCv();if(S.mdl&&!S.calib&&resizedALot()){S.mdl=null;S.smp=[];S.cks=[];$('bRef').disabled=true;$('bSync').disabled=true;$('bTest').disabled=true;hide();closeTest();say("تغيّر حجم النافذة — أعد المعايرة.")}});
 
 /* ---------- demo ---------- */
 document.querySelectorAll('.stage button').forEach(b=>b.addEventListener('click',()=>{
