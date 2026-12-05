@@ -72,6 +72,34 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--bd)
 .lab .row label{color:#c7d0de;font-size:14px}
 .lab button.sec{background:#141b26;color:#e8edf5;border-color:#2a3647}
 .lab input[type=range]{accent-color:#4de2ff}
+
+#cur.sac{border-color:#ff9f1c}
+.mets b.g{color:#4de28a}.mets b.w{color:#ffb347}.mets b.r{color:#ff6b6b}
+.lab h3{margin:0;font-size:14px;font-weight:600;color:#9fb0c6}
+#camInfo{font-size:13px}
+/* ===== منطقة الاختبار ===== */
+#tz{position:fixed;inset:0;background:#000;color:#fff;z-index:9990;display:none;font:500 15px "IBM Plex Sans Arabic",Tahoma,sans-serif;user-select:none;overflow:hidden}
+#tz.on{display:block}
+#tz canvas{position:absolute;inset:0;pointer-events:none}
+#tzbar{position:absolute;top:6px;left:70px;right:70px;min-height:46px;display:flex;gap:10px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+#tz button{font:inherit;font-size:14px;background:#1a2030;color:#fff;border:1px solid #3a4560;border-radius:10px;padding:8px 14px;font-weight:600}
+#tz select{background:#1a2030;color:#fff;border-color:#3a4560}
+#tz .tzc{position:absolute;width:56px;height:56px;padding:0;border-radius:12px;font-size:16px}
+#tzdot{position:absolute;display:none;border-radius:50%;background:#ffd43b;box-shadow:0 0 24px 6px rgba(255,212,59,.5);transform:translate(-50%,-50%)}
+#tzdot.hit{background:#2fd27a;box-shadow:0 0 24px 8px rgba(47,210,122,.6)}
+#tzdz{position:absolute;left:6%;bottom:84px;width:150px;height:110px;border:2px dashed #3a7a5a;border-radius:14px;display:grid;place-items:center;color:#7fd3a8}
+#tzdg{position:absolute;left:calc(6% + 190px);bottom:100px;width:72px;height:72px;border-radius:12px;background:#2f4bd8;display:grid;place-items:center;font-weight:700;cursor:grab}
+#tzpads{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;display:flex;gap:16px;align-items:flex-end}
+#tzctl{position:absolute;right:6%;bottom:84px;width:270px;display:grid;gap:12px;direction:ltr}
+#tzsl{position:relative;height:16px;background:#2a3244;border-radius:9px}
+#tzth{position:absolute;top:-8px;width:32px;height:32px;margin-left:-16px;border-radius:50%;background:#4de2ff;left:50%}
+#tz .sw{border-radius:99px}
+#tz .sw.on{background:#0f9d58;border-color:#0f9d58}
+.flash{animation:fl .45s}
+@keyframes fl{from{background:#0f9d58;box-shadow:0 0 20px #0f9d58}}
+.ping{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid;pointer-events:none;animation:pg .6s forwards}
+.ping.ok{border-color:#2fd27a}.ping.bad{border-color:#ff5d5d}
+@keyframes pg{to{transform:scale(2.2);opacity:0}}
 </style>
 </head>
 <body>
@@ -93,6 +121,11 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--bd)
     <label class="row" style="gap:6px"><input type="checkbox" id="vo" checked> إرشاد صوتي</label>
     <label class="row" style="gap:6px">حساسية الحاجب
       <input id="sens" type="range" min="0.3" max="0.8" step="0.05" value="0.5"></label>
+    <label class="row" style="gap:6px">جودة الكاميرا
+      <select id="camq"><option value="4k">4K (2160p)</option><option value="2k">2K (1440p)</option><option value="1080" selected>1080p · 60 إطار</option><option value="720">720p</option></select></label>
+    <label class="row" style="gap:6px"><input type="checkbox" id="acOn" checked> تصحيح تلقائي مستمر</label>
+    <button id="bTest" class="sec" disabled>منطقة الاختبار</button>
+    <span id="camInfo" class="stat">الكاميرا متوقفة</span>
   </div>
   <p id="st" style="margin:10px 0 0;color:var(--mut)">اضغط «تشغيل الكاميرا» ثم اسمح للمتصفح باستخدامها.</p>
 </section>
@@ -104,7 +137,7 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--bd)
     <figure id="zw0"><canvas id="zc0"></canvas><figcaption>العين اليمنى الحقيقية مكبّرة</figcaption></figure>
     <figure id="zw1"><canvas id="zc1"></canvas><figcaption>العين اليسرى الحقيقية مكبّرة</figcaption></figure>
   </div>
-  <div class="lg"><span><i style="background:#35e08a"></i>حدّ القزحية</span><span><i style="background:#4de2ff"></i>مركز البؤبؤ النهائي</span><span><i style="background:#ffd43b"></i>قياس الصورة</span><span><i style="border:2px solid #ff5d5d"></i>نقطة النموذج الخام</span></div>
+  <div class="lg"><span><i style="background:#35e08a"></i>حدّ القزحية (إهليلج)</span><span><i style="background:#4de2ff"></i>مركز البؤبؤ النهائي</span><span><i style="background:#ffd43b"></i>قياس الصورة</span><span><i style="border:2px solid #ff5d5d"></i>نقطة النموذج الخام</span></div>
   <div class="mets">
     <div><small>ثقة تحديد البؤبؤ</small><b id="mq">—</b></div>
     <div><small>قطر القزحية</small><b id="mr">—</b></div>
@@ -113,8 +146,16 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--bd)
     <div><small>حركة العين الآن</small><b id="mm">—</b></div>
     <div><small>زمن المعالجة</small><b id="mp">—</b></div>
   </div>
+  <h3>ظروف التتبع (ضوء أمامي، 40–50 سم، بلا انعكاس نظارة، رأس شبه ثابت)</h3>
+  <div class="mets">
+    <div><small>الإضاءة</small><b id="cLight">—</b></div>
+    <div><small>المسافة من الكاميرا</small><b id="cDist">—</b></div>
+    <div><small>انعكاس النظارة</small><b id="cGlare">—</b></div>
+    <div><small>ثبات الرأس</small><b id="cHead">—</b></div>
+  </div>
   <div class="row">
     <label class="row" style="gap:6px"><input type="checkbox" id="tbOn" checked> تحسين مركز البؤبؤ من الصورة</label>
+    <label class="row" style="gap:6px"><input type="checkbox" id="ellOn" checked> قزحية إهليلجية (للنظر الجانبي)</label>
     <label class="row" style="gap:6px"><input type="checkbox" id="vmir" checked> وضع المرآة</label>
     <label class="row" style="gap:6px">تكبير الحركة <input id="vgain" type="range" min="1" max="3" step=".1" value="1.3"></label>
     <label class="row" style="gap:6px">ثبات / سرعة <input id="vstab" type="range" min="0" max="1" step=".05" value=".6"></label>
@@ -158,12 +199,43 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--bd)
 <div id="cur"></div>
 <div id="cal"><canvas id="ring"></canvas><div id="cd" hidden></div><div id="msg"></div><div id="sub"></div><div id="chips"><span class="chip">الدائرتان</span><span class="chip">ميل لليسار</span><span class="chip">ميل لليمين</span><span class="chip">اقتراب</span><span class="chip">ابتعاد</span></div><button id="skip" class="sec">تخطّي الخطوة</button><div id="prog" style="position:absolute;bottom:24px;left:0;right:0;text-align:center;opacity:.7"></div></div>
 
+<div id="tz">
+  <div id="tzbar">
+    <b>منطقة الاختبار</b>
+    <span id="tzst"></span>
+    <span id="tzq" style="opacity:.7"></span>
+    <label>حجم النقطة <select id="tzsz"><option value="90">كبيرة</option><option value="60" selected>متوسطة</option><option value="38">صغيرة</option></select></label>
+    <label><input type="checkbox" id="tzTrail"> أثر النظر</label>
+    <button id="tzSync">مزامنة سريعة</button>
+    <button id="tzReset">تصفير</button>
+    <button id="tzExit">خروج</button>
+  </div>
+  <canvas id="tzcv"></canvas>
+  <div id="tzdot"></div>
+  <button class="cnt tzc" data-l="↖" style="top:4px;left:4px">↖ 0</button>
+  <button class="cnt tzc" data-l="↗" style="top:4px;right:4px">↗ 0</button>
+  <button class="cnt tzc" data-l="↙" style="bottom:4px;left:4px">↙ 0</button>
+  <button class="cnt tzc" data-l="↘" style="bottom:4px;right:4px">↘ 0</button>
+  <div id="tzdz">أفلت هنا</div>
+  <div id="tzdg">اسحبني</div>
+  <div id="tzpads">
+    <button class="cnt" data-l="كبير" style="width:150px;height:78px">كبير 0</button>
+    <button class="cnt" data-l="متوسط" style="width:96px;height:54px">متوسط 0</button>
+    <button class="cnt" data-l="صغير" style="width:62px;height:38px;padding:0">صغير 0</button>
+  </div>
+  <div id="tzctl">
+    <div id="tzsl"><i id="tzth"></i></div>
+    <small id="tzslv">50</small>
+    <div class="row" style="gap:8px"><button class="sw">مفتاح ١</button><button class="sw">مفتاح ٢</button><button class="sw">مفتاح ٣</button></div>
+  </div>
+</div>
+
 <script type="module">
 import {FaceLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 const WASM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 const $=id=>document.getElementById(id), video=$('v'), cur=$('cur');
-const S={smp:[],g:0,lam:.003,mdl:null,base:.05,d:.45,bt:.6,pressed:false,nx:.5,ny:.5,calib:false,sink:null,hist:[],vis:false,cs:null,skip:0,did3:false,warm:0,raw:[],lt:0,gd:null,nu:null,lastTel:null,bias:[0,0],dis:0,dv:null,lc:0,conf:1,out:false,spk:0,qn:0,rs:false,ad:{n:0,e:[]},needSync:false};
+const S={smp:[],g:0,lam:.003,mdl:null,base:.05,d:.45,bt:.6,pressed:false,nx:.5,ny:.5,calib:false,sink:null,hist:[],vis:false,cs:null,skip:0,did3:false,warm:0,raw:[],lt:0,gd:null,nu:null,lastTel:null,bias:[0,0],dis:0,dv:null,lc:0,conf:1,out:false,spk:0,qn:0,rs:false,ad:{n:0,e:[]},needSync:false,ac:{id:0,k:0,fit:0},cks:[],pf:[],fh:[],pt:null,fps:30,hl:8,skN:3};
 let lm=null,tgt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const say=t=>$('st').textContent=t;
@@ -179,8 +251,35 @@ class OE{constructor(){this.x=null;this.dx=0}
     this.dx+=this.a(1,dt)*((v-this.x)/dt-this.dx);
     this.x+=this.a(.4+.008*Math.abs(this.dx),dt)*(v-this.x);return this.x}}
 let fx=new OE(),fy=new OE();
+/* ======== تثبيت/قفزة: المؤشر مجمّد أثناء التثبيت ويلحق النظرة فوراً عند القفزة ======== */
+class FixSac{
+  constructor(){this.reset()}
+  reset(){this.m='fix';this.ax=0;this.ay=0;this.n=0;this.nz=24;this.lx=0;this.ly=0;this.out=0;this.calm=0;this.st=0;this.init=false;this.cx=0;this.cy=0}
+  seed(x,y){this.m='fix';this.ax=this.cx=this.lx=x;this.ay=this.cy=this.ly=y;this.n=2;this.out=0;this.calm=0;this.st=0;this.init=true}
+  step(x,y,dt){
+    if(!this.init){this.seed(x,y);return [x,y]}
+    const d=Math.hypot(x-this.ax,y-this.ay),dd=Math.hypot(x-this.lx,y-this.ly);this.lx=x;this.ly=y;
+    if(this.m==='fix'){
+      const th=Math.max(64,3*this.nz);
+      this.out=d>th?this.out+1:0;
+      if(this.out>=2||d>3.2*th){this.m='sac';this.calm=0;this.st=0;this.out=0;this.cx=x;this.cy=y;return [x,y]}   /* قفزة: حركة فورية */
+      if(this.out===0){                                    /* تثبيت: متوسط آخر النظرات */
+        this.nz+=.03*(Math.min(d,120)-this.nz);this.nz=Math.max(14,Math.min(60,this.nz));
+        this.n=Math.min(this.n+1,28);
+        const w=d>1.5*this.nz+10?Math.max(.22,1/this.n):1/this.n;
+        this.ax+=w*(x-this.ax);this.ay+=w*(y-this.ay);
+      }
+      this.cx=this.ax;this.cy=this.ay;return [this.ax,this.ay];
+    }
+    this.cx+=.85*(x-this.cx);this.cy+=.85*(y-this.cy);
+    this.st+=dt;this.calm=dd<Math.max(45,2.2*this.nz)?this.calm+1:0;
+    if(this.calm>=3||this.st>.4){this.m='fix';this.ax=x;this.ay=y;this.n=2;this.out=0;this.cx=x;this.cy=y}
+    return [this.cx,this.cy];
+  }
+}
+const FX=new FixSac();
 /* ======== نواة تتبّع البؤبؤ: تحسين المركز من الصورة + مثبّت كالمان تكيّفي ======== */
-const TBMAX=96;
+const TBMAX=128;
 const TB={g:new Float32Array(TBMAX*TBMAX),b:new Float32Array(TBMAX*TBMAX),t:new Float32Array(TBMAX*TBMAX),d:new Float32Array(TBMAX*TBMAX),
   m:new Uint8Array(TBMAX*TBMAX),S:new Float32Array(64*64),PX:new Float32Array(600),PY:new Float32Array(600),UX:new Float32Array(600),UY:new Float32Array(600),H:new Uint16Array(128)};
 function blur3(src,dst,N){
@@ -197,6 +296,7 @@ function boxBlur(src,dst,N,rad){
     for(let y=0;y<N;y++){dst[y*N+x]=s/w;s+=t[cl(y+rad+1)*N+x]-t[cl(y-rad)*N+x]}}
 }
 /* TB.g = تدرّج رمادي 0..1 ، TB.m = قناع داخل فتحة العين ؛ (cx,cy,r) تقدير القزحية بالبكسل. يعيد مركز البؤبؤ بدقة جزء من البكسل */
+const medi=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]};
 function tbCore(N,cx,cy,r){
   const g=TB.g,m=TB.m,b=TB.b,H=TB.H;
   blur3(g,b,N);
@@ -236,7 +336,12 @@ function tbCore(N,cx,cy,r){
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const w=S[j*n+i]-th;if(w>0){sw+=w;mx+=w*i;my+=w*j}}
   mx/=sw;my/=sw;let vx=0,vy=0;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const w=S[j*n+i]-th;if(w>0){vx+=w*(i-mx)**2;vy+=w*(j-my)**2}}
-  return {x:cx-win+mx*step,y:cy-win+my*step,sx:Math.sqrt(vx/sw)*step,sy:Math.sqrt(vy/sw)*step,q:best/(sum/(n*n)),n:K};
+  /* نسبة نصف القطر الأفقي/العمودي بعد التسوية: تُستخدم لضبط شكل القزحية الإهليلجي */
+  const ccx=cx-win+mx*step,ccy=cy-win+my*step,hh=[],vv=[];
+  for(let k=0;k<K;k++){const ex=TB.PX[k]-ccx,ey=TB.PY[k]-ccy,d=Math.hypot(ex,ey);if(d<.5*r||d>1.5*r)continue;
+    if(Math.abs(ey)<.5*d)hh.push(d);else if(ey>0&&Math.abs(ex)<.55*d)vv.push(d)}
+  const rho=hh.length>=8&&vv.length>=6?medi(hh)/medi(vv):0;
+  return {x:ccx,y:ccy,sx:Math.sqrt(vx/sw)*step,sy:Math.sqrt(vy/sw)*step,q:best/(sum/(n*n)),n:K,rho};
 }
 
 /* ======== مثبّت كالمان تكيّفي: هادئ جداً أثناء التثبيت، ويلحق الحركة الدقيقة خلال 1-2 إطار ======== */
@@ -246,7 +351,7 @@ class Stab{
   reset(){this.fresh=true;this.z=[]}
   /* z=قياس خام (بوحدة عرض العين)، bk=درجة الرمش، st=الثبات 0..1 */
   f(zx,zy,bk,st){
-    if(bk>.5){this.hold=3;this.fresh=true;this.mv=0;this.g=0;return [this.x,this.y]}
+    if(bk>.5){this.hold=IT.hold||3;this.fresh=true;this.mv=0;this.g=0;return [this.x,this.y]}
     if(this.hold>0){this.hold--;this.fresh=true;return [this.x,this.y]}
     if(this.fresh){this.x=zx;this.y=zy;this.P=this.sig*this.sig;this.fresh=false;this.z=[[zx,zy]];this.nx=this.ny=0;this.pe=0;this.pend=0;this.mv=0;this.g=0;return [zx,zy]}
     const Z=this.z;
@@ -284,28 +389,37 @@ const IRIS=[
   {c:468,ring:[469,470,471,472],a:33,b:133,poly:[33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7]},
   {c:473,ring:[474,475,476,477],a:362,b:263,poly:[362,398,384,385,386,387,388,466,263,249,390,373,374,380,381,382]}
 ];
-const IT={on:true,mir:true,gain:1.3,st:.6,cv:document.createElement('canvas'),mk:document.createElement('canvas'),
-  eye:[{r:0,c:[0,0],lm:[0,0],tb:null,ok:false,q:0,w:50},{r:0,c:[0,0],lm:[0,0],tb:null,ok:false,q:0,w:50}],
+const IT={on:true,ell:true,hold:3,mir:true,gain:1.3,st:.6,cv:document.createElement('canvas'),mk:document.createElement('canvas'),
+  eye:[{r:0,c:[0,0],lm:[0,0],tb:null,ok:false,q:0,w:50,k:1,th:0,rx:0,ry:0,gl:0},{r:0,c:[0,0],lm:[0,0],tb:null,ok:false,q:0,w:50,k:1,th:0,rx:0,ry:0,gl:0}],
   S:[new Stab(),new Stab()],ctr:[[0,0],[0,0]],e:[[0,0],[0,0]],ms:0,fc:0,face:false};
 IT.cv.width=IT.cv.height=IT.mk.width=IT.mk.height=TBMAX;
 const cI=IT.cv.getContext('2d',{willReadFrequently:true}),cM=IT.mk.getContext('2d',{willReadFrequently:true});
 IT.reset=()=>IT.S.forEach(s=>s.reset());
 function tbEye(k,e,L,vw,vh){
-  const r=e.r;if(r<4||r>70)return;
-  const half=1.75*r,N=Math.max(24,Math.min(TBMAX,Math.round(2*half))),sc=N/(2*half),sx0=e.lm[0]-half,sy0=e.lm[1]-half;
-  cI.clearRect(0,0,N,N);cI.drawImage(video,sx0,sy0,2*half,2*half,0,0,N,N);
+  const r=e.r;if(r<4||r>150)return;
+  const half=1.75*r,N=Math.max(24,Math.min(TBMAX,Math.round(2*half))),sc=N/(2*half),ctr=N/2,c0=e.lm;
+  /* تحويل أفيني: يدوّر الصورة مع محور العين ويمطّ القزحية الإهليلجية لتصير دائرة قبل التحليل */
+  const ell=IT.ell,kk=ell?e.k:1,th=ell?e.th:0,su=1/Math.sqrt(kk),sv=Math.sqrt(kk),ct=Math.cos(th),sn=Math.sin(th);
+  const ta=sc*su*ct,tc=sc*su*sn,tb=-sc*sv*sn,td=sc*sv*ct,te=ctr-(ta*c0[0]+tc*c0[1]),tf=ctr-(tb*c0[0]+td*c0[1]);
+  cI.setTransform(1,0,0,1,0,0);cI.clearRect(0,0,N,N);cI.setTransform(ta,tb,tc,td,te,tf);
+  const H=half*1.7;cI.drawImage(video,c0[0]-H,c0[1]-H,2*H,2*H,c0[0]-H,c0[1]-H,2*H,2*H);cI.setTransform(1,0,0,1,0,0);
   const id=cI.getImageData(0,0,N,N).data,g=TB.g;
   for(let i=0,n=N*N;i<n;i++)g[i]=(id[4*i]*.25+id[4*i+1]*.6+id[4*i+2]*.15)/255;
   /* قناع فتحة العين (الجفنان): يمنع حواف الجفن والرموش من تضليل القياس */
   cM.setTransform(1,0,0,1,0,0);cM.clearRect(0,0,N,N);cM.globalCompositeOperation='source-over';cM.fillStyle='#fff';cM.strokeStyle='#fff';
-  cM.beginPath();IRIS[k].poly.forEach((i,j)=>{const x=(L[i].x*vw-sx0)*sc,y=(L[i].y*vh-sy0)*sc;j?cM.lineTo(x,y):cM.moveTo(x,y)});cM.closePath();cM.fill();
+  cM.beginPath();IRIS[k].poly.forEach((i,j)=>{const X=L[i].x*vw,Y=L[i].y*vh,x=ta*X+tc*Y+te,y=tb*X+td*Y+tf;j?cM.lineTo(x,y):cM.moveTo(x,y)});cM.closePath();cM.fill();
   cM.globalCompositeOperation='destination-out';cM.lineWidth=.28*r*sc;cM.lineJoin='round';cM.stroke();cM.globalCompositeOperation='source-over';
   const md=cM.getImageData(0,0,N,N).data;for(let i=0,n=N*N;i<n;i++)TB.m[i]=md[4*i+3]>128?1:0;
-  const rs=r*sc,res=tbCore(N,half*sc,half*sc,rs);
+  /* انعكاس النظارة: بكسلات ساطعة جداً داخل القزحية (المفروض أنها داكنة) */
+  {let sat=0,tot=0;const rr2=(1.1*r*sc)**2;
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(!TB.m[i])continue;const dx=x-ctr,dy=y-ctr;if(dx*dx+dy*dy>rr2)continue;tot++;if(g[i]>.96)sat++}
+   e.gl+=.1*((tot>20?sat/tot:0)-e.gl)}
+  const rs=r*sc,res=tbCore(N,ctr,ctr,rs);
   if(!res)return;
-  const dx=(res.x-half*sc)/sc,dy=(res.y-half*sc)/sc;
-  e.tb=[e.lm[0]+dx,e.lm[1]+dy];
+  const ux=(res.x-ctr)/sc/su,uy=(res.y-ctr)/sc/sv,dx=ux*ct-uy*sn,dy=ux*sn+uy*ct;
+  e.tb=[c0[0]+dx,c0[1]+dy];
   if(res.q<1.5||Math.hypot(dx,dy)>.38*r)return;                      /* نتيجة مشكوك فيها: نبقى على النقاط */
+  if(ell&&res.rho&&Math.abs(res.rho-1)>.04)e.k=clamp(e.k*(1+.2*(res.rho-1)),.62,1);   /* تعلّم شكل القزحية من الصورة */
   const cq=clamp((res.q-1.4)/.8,0,1),ax=clamp(1-res.sx/(.22*rs),0,1),ay=clamp(1-res.sy/(.22*rs),0,1),wx=.85*cq*ax,wy=.85*cq*ay;
   e.c=[e.lm[0]+wx*dx,e.lm[1]+wy*dy];e.q=cq*(ax+ay)/2;
 }
@@ -317,7 +431,9 @@ IT.update=function(L){
     const rr=ring.reduce((s,p)=>s+Math.hypot(p[0]-rc[0],p[1]-rc[1]),0)/4,p0=P(d.c);
     e.r=e.r?e.r+.12*(rr-e.r):rr;
     e.lm=[(p0[0]+rc[0])/2,(p0[1]+rc[1])/2];e.c=e.lm;e.tb=null;e.q=0;e.ok=true;
-    const A=P(d.a),B=P(d.b);e.w=Math.hypot(B[0]-A[0],B[1]-A[1]);
+    const A=P(d.a),B=P(d.b);e.w=Math.hypot(B[0]-A[0],B[1]-A[1]);e.th=Math.atan2(B[1]-A[1],B[0]-A[0]);
+    if(!IT.ell)e.k=1;
+    e.rx=e.r*Math.sqrt(e.k);e.ry=e.r/Math.sqrt(e.k);                    /* قطع ناقص بنفس مساحة الدائرة */
     if(IT.on)tbEye(k,e,L,vw,vh);
   }
   IT.ms+=.1*(performance.now()-t0-IT.ms);IT.face=true;
@@ -410,21 +526,62 @@ function drawZoom(k,L){
   const P=i=>[L[i].x*vw,L[i].y*vh],A=P(d.a),B=P(d.b),w=Math.hypot(B[0]-A[0],B[1]-A[1]),ec=[(A[0]+B[0])/2,(A[1]+B[1])/2],th=Math.atan2(B[1]-A[1],B[0]-A[0]);
   const s=cv.width/(1.9*w);
   c.save();c.translate(cv.width/2,cv.height/2);c.scale(IT.mir?-s:s,s);c.rotate(-th);c.translate(-ec[0],-ec[1]);
-  c.imageSmoothingQuality='high';c.drawImage(video,0,0);
+  c.imageSmoothingQuality='high';const R=1.3*w;c.drawImage(video,ec[0]-R,ec[1]-R,2*R,2*R,ec[0]-R,ec[1]-R,2*R,2*R);
   const u=1/s,ax=S.ax||[[1,0,0],[0,1,0]],[ex,ey]=IT.e[k];
   const st=[ec[0]+w*(ex*ax[0][0]+ey*ax[1][0]),ec[1]+w*(ex*ax[0][1]+ey*ax[1][1])];
-  c.lineWidth=1.6*VE.dpr*u;c.strokeStyle='#35e08a';c.beginPath();c.arc(e.c[0],e.c[1],e.r,0,7);c.stroke();          /* حدّ القزحية */
+  c.lineWidth=1.6*VE.dpr*u;c.strokeStyle='#35e08a';c.beginPath();c.ellipse(e.c[0],e.c[1],e.rx,e.ry,e.th,0,7);c.stroke();          /* حدّ القزحية (إهليلج) */
   c.lineWidth=1.2*VE.dpr*u;c.strokeStyle='#ff5d5d';c.beginPath();c.arc(e.lm[0],e.lm[1],.09*e.r,0,7);c.stroke();     /* نقطة النموذج الخام */
   if(e.tb){c.fillStyle='#ffd43b';c.beginPath();c.arc(e.tb[0],e.tb[1],.07*e.r,0,7);c.fill()}                         /* قياس الصورة */
   const L1=.42*e.r;c.strokeStyle='#4de2ff';c.lineWidth=1.4*VE.dpr*u;c.beginPath();                                /* مركز البؤبؤ النهائي */
   c.moveTo(e.c[0]-L1,e.c[1]);c.lineTo(e.c[0]+L1,e.c[1]);c.moveTo(e.c[0],e.c[1]-L1);c.lineTo(e.c[0],e.c[1]+L1);c.stroke();
   c.restore();
 }
+const CD={h:[],cv:document.createElement('canvas')};CD.cv.width=64;CD.cv.height=36;
+const cdx=CD.cv.getContext('2d',{willReadFrequently:true});
+const sdev=a=>{const m=a.reduce((s,v)=>s+v,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)};
+function cond(L,on){
+  const set=(id,t,c)=>{const e=$(id);e.textContent=t;e.className=c||''};
+  if(!on||!L){['cLight','cDist','cGlare','cHead'].forEach(i=>set(i,'—'));return}
+  /* الإضاءة: وجهك مقابل الخلفية */
+  cdx.drawImage(video,0,0,64,36);const px=cdx.getImageData(0,0,64,36).data;
+  const x0=Math.max(0,Math.floor(Math.min(L[234].x,L[454].x)*64)),x1=Math.min(63,Math.ceil(Math.max(L[234].x,L[454].x)*64)),
+    y0=Math.max(0,Math.floor(L[10].y*36)),y1=Math.min(35,Math.ceil(L[152].y*36)),xm=(x0+x1)>>1;
+  let fsum=0,fn=0,bsum=0,bn=0,ls=0,ln=0,rs=0,rn=0;
+  for(let y=0;y<36;y++)for(let x=0;x<64;x++){const i=4*(y*64+x),v=.299*px[i]+.587*px[i+1]+.114*px[i+2];
+    if(x>=x0&&x<=x1&&y>=y0&&y<=y1){fsum+=v;fn++;if(x<xm){ls+=v;ln++}else{rs+=v;rn++}}else{bsum+=v;bn++}}
+  const fl=fn?fsum/fn:0,bl=bn?bsum/bn:0,lr=ln&&rn?Math.abs(ls/ln-rs/rn)/Math.max(1,Math.max(ls/ln,rs/rn)):0;
+  if(fl<55)set('cLight','ضعيفة جداً — أضئ الغرفة','r');
+  else if(bl>fl*1.45&&bl>110)set('cLight','ضوء خلفي — واجه مصدر الضوء','r');
+  else if(fl>215)set('cLight','زائدة — قلّل السطوع','w');
+  else if(lr>.35)set('cLight','جانبية غير متوازنة','w');
+  else if(fl<80)set('cLight','خافتة — الأفضل أضوأ','w');
+  else set('cLight','جيدة ✓','g');
+  /* المسافة */
+  const cm=S.tel.z/10,tx='≈ '+cm.toFixed(0)+' سم'+(S.mdl?'':' (تقديري)');
+  if(cm<35)set('cDist',tx+' — قريب جداً','r');
+  else if(cm<40)set('cDist',tx+' — قريب قليلاً','w');
+  else if(cm<=52)set('cDist',tx+' ✓','g');
+  else if(cm<=62)set('cDist',tx+' — ابتعدت قليلاً','w');
+  else set('cDist',tx+' — بعيد','r');
+  /* انعكاس النظارة */
+  const gl=(IT.eye[0].gl+IT.eye[1].gl)/2;
+  if(gl>.12)set('cGlare','انعكاس قوي — أمِل الشاشة/النظارة أو أطفئ الضوء المقابل','r');
+  else if(gl>.06)set('cGlare','انعكاس خفيف','w');
+  else set('cGlare','لا يوجد ✓','g');
+  /* ثبات الرأس خلال آخر ثوانٍ */
+  if(CD.h.length>=30){
+    const hx=CD.h.map(a=>a[0]),hy=CD.h.map(a=>a[1]),hyw=CD.h.map(a=>a[2]),hp=CD.h.map(a=>a[3]);
+    const m=Math.max(sdev(hx)/5,sdev(hy)/5,sdev(hyw)/2,sdev(hp)/2);
+    if(m>2)set('cHead','تتحرك كثيراً — ثبّت رأسك','r');else if(m>1)set('cHead','حركة بسيطة','w');else set('cHead','ثابت ✓','g');
+  }
+}
 function vizFrame(L,f,fs,b,thr){
   const on=!!(L&&f);IT.face=on;
   if(!L)IT.S.forEach(s=>s.reset());
   drawVirtual(on,S.eb,b,thr);
   drawZoom(0,on?L:null);drawZoom(1,on?L:null);
+  if(on&&S.tel)CD.h.push([S.tel.x,S.tel.y,S.tel.yaw,S.tel.pit]);if(CD.h.length>90)CD.h.shift();
+  if(VE.fc%12===6)try{cond(L,on)}catch(e){console.error(e)}
   if(++VE.fc%5)return;
   const ok=on&&IT.eye[0].ok;
   const eb=S.eb,blinking=eb&&Math.min(eb.bL,eb.bR)>.5,sg=(IT.S[0].sig+IT.S[1].sig)/2,ew=(IT.eye[0].w+IT.eye[1].w)/2;
@@ -441,6 +598,7 @@ function vizFrame(L,f,fs,b,thr){
 sizeViz();
 addEventListener('resize',sizeViz);
 $('tbOn').onchange=e=>{IT.on=e.target.checked;IT.reset()};
+$('ellOn').onchange=e=>{IT.ell=e.target.checked;IT.eye.forEach(x=>x.k=1);IT.reset()};
 $('vmir').onchange=e=>{IT.mir=e.target.checked;$('zw0').style.order=IT.mir?1:2;$('zw1').style.order=IT.mir?2:1};
 $('vgain').oninput=e=>IT.gain=+e.target.value;
 $('vstab').oninput=e=>IT.st=+e.target.value;
@@ -478,7 +636,7 @@ function fit(X,y,lam){const n=X[0].length,A=Array.from({length:n},()=>Array(n).f
 const dot=(w,f)=>w.reduce((s,v,i)=>s+v*f[i],0);
 /* ---------- نموذج النظر الفيزيائي: الرأس + العين + مستوى الشاشة ---------- */
 const cl=v=>Math.min(1,Math.max(0,v));
-const CLP=[[300,4000],[.15,1.2],[.15,1.2],[-.4,.4],[-.4,.4],[-3000,3000],[-3000,3000],[60,3000],[60,3000],[-.8,.8]];
+const CLP=[[300,9000],[.15,1.2],[.15,1.2],[-.4,.4],[-.4,.4],[-3000,3000],[-3000,3000],[60,3000],[60,3000],[-.8,.8]];
 const lim=t=>t.map((v,i)=>Math.min(CLP[i][1],Math.max(CLP[i][0],v)));
 /* th = [بعد بؤري، قياس العين x، y، انحياز x، y، موضع الشاشة x، y (مم)، عرض، ارتفاع الشاشة (مم)، ميل الشاشة] */
 function mdlEval(th,b,hs=1){
@@ -831,7 +989,7 @@ const EXT=[[.98,.98],[.5,.98],[.02,.98],[.02,.5],[.02,.02],[.5,.02],[.98,.02],[.
 const eyePts=hi=>hi?snake(C7,G):PTS;
 
 async function calibrate(){
-  S.calib=true;S.mdl=null;S.smp=[];S.g=0;S.bias=[0,0];S.rs=false;S.ad={n:0,e:[]};S.needSync=false;S.dis=0;S.dv=null;hide();$('bRef').disabled=true;$('bSync').disabled=true;
+  S.calib=true;S.mdl=null;S.smp=[];S.g=0;S.bias=[0,0];S.rs=false;S.ad={n:0,e:[]};S.needSync=false;S.dis=0;S.dv=null;S.cks=[];S.ac.k=0;S.ac.fit=0;hide();closeTest();$('bRef').disabled=true;$('bSync').disabled=true;$('bTest').disabled=true;
   const cal=$('cal'),cd=$('cd'),pg=$('prog'),hi=$('qual').value==='hi';
   cal.style.display='block';cd.hidden=true;sizeCv();place('center');
   const brows=[],opens=[],push=(s,px,py,gw=1,nr=false)=>{s.forEach(a=>{brows.push(a[1]);opens.push(a[2]);S.smp.push({p:S.g,b:a[0],x:px,y:py,gw,nr})});S.g++};
@@ -879,19 +1037,20 @@ async function calibrate(){
   try{speechSynthesis.cancel()}catch(e){}
   const bad=S.mdl.cx<.7||S.mdl.cy<.7,rate=med<45?"ممتازة":med<80?"جيدة":med<130?"متوسطة":"ضعيفة — اقترب من الكاميرا وأعد المعايرة";
   $('acc').textContent+=" جودة المعايرة: "+rate+(S.mdl.hs<0?" — اكتُشف أن صورة الكاميرا معكوسة وصُحّح ذلك تلقائياً.":"")+(bad?" ⚠ اتجاهات غير متسقة، أعد المعايرة.":"");
-  cd.style.transform='';cal.style.display='none';S.calib=false;S.warm=0;S.raw=[];S.cs=null;$('bRef').disabled=false;$('bSync').disabled=false;
+  cd.style.transform='';cal.style.display='none';S.calib=false;S.warm=0;S.raw=[];S.cs=null;$('bRef').disabled=false;$('bSync').disabled=false;$('bTest').disabled=false;
   say(bad?"المعايرة غير موثوقة — أعد المعايرة بإضاءة أفضل وقرّب وجهك.":"تمت المعايرة. افتح عينيك وانظر للهدف، سيظهر المؤشر مكان نظرك.");
+  openTest();
 }
 async function refine(){
   if(!S.mdl)return;S.calib=true;hide();
   const cal=$('cal');cal.style.display='block';$('cd').hidden=true;
-  $('msg').textContent="انظر إلى كل نقطة جديدة؛ تُضاف للمعايرة وتحسّنها.";await sleep(2200);$('msg').textContent="";
-  await verify(10);cal.style.display='none';S.calib=false;S.warm=0;S.raw=[];S.cs=null;say("تم تحسين المعايرة.");
+  closeTest();$('msg').textContent="انظر إلى كل نقطة جديدة؛ تُضاف للمعايرة وتحسّنها.";await sleep(2200);$('msg').textContent="";
+  await verify(10);cal.style.display='none';S.calib=false;S.warm=0;S.raw=[];S.cs=null;say("تم تحسين المعايرة.");openTest();
 }
 
 /* ======== المزامنة السريعة: تعيد ضبط الانحياز وموضع الشاشة بخمس نقاط (بعد تحريك الكاميرا أو تغيّر وضعيتك) ======== */
 async function syncNow(){
-  if(!S.mdl)return;S.calib=true;hide();
+  if(!S.mdl)return;S.calib=true;hide();closeTest();
   const cal=$('cal'),cd=$('cd'),pg=$('prog');cal.style.display='block';cd.hidden=true;sizeCv();place('top');
   setMsg("مزامنة سريعة","اجلس كما تستخدم الجهاز عادةً ثم انظر إلى كل نقطة.");await sleep(2500);
   await settle("اجلس بوضعك المعتاد");
@@ -905,20 +1064,23 @@ async function syncNow(){
   cd.hidden=true;pg.textContent="";place('center');
   if(D.length<60){cal.style.display='none';S.calib=false;say("تعذّرت المزامنة (لم أرَ وجهك بما يكفي). حاول مرة أخرى.");return}
   const e0=D.map(s=>{const o=pred(S.mdl,s.b);return Math.hypot((o[0]-s.x)*innerWidth,(o[1]-s.y)*innerHeight)});
-  S.mdl=resync(S.mdl,D);S.rs=true;S.smp=[];S.bias=[0,0];S.ad={n:0,e:[]};S.needSync=false;S.dis=0;$('bSync').classList.remove('hot');
+  S.mdl=resync(S.mdl,D);S.rs=true;S.smp=[];S.bias=[0,0];S.ad={n:0,e:[]};S.cks=[];S.ac.k=0;S.needSync=false;S.dis=0;$('bSync').classList.remove('hot');
   setMsg("نتحقق من النتيجة…","انظر إلى النقاط الجديدة");const e1=await measure(4);
   try{speechSynthesis.cancel()}catch(e){}
   $('acc').textContent="المزامنة: الخطأ على النقاط قبلها "+Math.round(q(e0,.5))+" بكسل، وبعدها على نقاط جديدة "+Math.round(e1)+" بكسل.";
   cd.style.transform='';cal.style.display='none';S.calib=false;S.warm=0;S.raw=[];S.cs=null;
   say("تمت المزامنة. افتح عينيك وانظر للهدف.");
+  $('bTest').disabled=false;openTest();
 }
 /* ======== التكيّف مع الأخطاء: كل نقرة على زر صغير تُصحّح انحياز المؤشر تدريجياً ======== */
 function adapt(el,x,y){
+  S.pt=null;
   if(!el||!S.mdl||el===document.body||el===document.documentElement||el.closest?.('#cal'))return;
   const r=el.getBoundingClientRect();
   if(r.width>340||r.height>240||r.width<10||r.height<10)return;
-  const ex=r.left+r.width/2-x,ey=r.top+r.height/2-y,d=Math.hypot(ex,ey);
+  const cx=r.left+r.width/2,cy=r.top+r.height/2,ex=cx-x,ey=cy-y,d=Math.hypot(ex,ey);
   if(d>240)return;                                         /* بعيد جداً: غالباً لم تكن تنظر لمركز الزر */
+  if(r.width<=220&&r.height<=160&&d<=170)S.pt={cx,cy,x,y,t:performance.now()};   /* هدف صالح للتعلّم من النقرة */
   S.bias[0]=Math.max(-.07,Math.min(.07,S.bias[0]+.22*ex/innerWidth));
   S.bias[1]=Math.max(-.07,Math.min(.07,S.bias[1]+.22*ey/innerHeight));
   S.ad.n++;S.ad.e.push(d);if(S.ad.e.length>6)S.ad.e.shift();
@@ -927,10 +1089,33 @@ function adapt(el,x,y){
   $('bSync').classList.toggle('hot',S.needSync);
   if(S.needSync)say("أخطاء النقر كبيرة — اضغط «مزامنة سريعة» لإعادة الضبط.");
 }
+/* تصحيح مستمر: كل نقرة ناجحة تضيف عيّنات (ملامح النظر ← مركز الهدف الحقيقي) ثم يُعاد ضبط النموذج */
+function learnClick(x,y){
+  const p=S.pt;S.pt=null;
+  if(!p||!$('acOn').checked||!S.mdl||S.calib||!S.pf.length)return;
+  if(Math.hypot(x-p.x,y-p.y)>70||performance.now()-p.t>1500)return;   /* سحب لا نقرة */
+  const id=S.ac.id++,px=p.cx/innerWidth,py=p.cy/innerHeight;
+  S.pf.forEach(b=>S.cks.push({p:id,b,x:px,y:py,w:1}));
+  while(S.cks.length>260)S.cks.shift();
+  S.ac.k++;
+  if(S.ac.k>=2&&S.cks.length>=12)setTimeout(refit,0);
+}
+function refit(){
+  const m=S.mdl;if(!m||S.calib||S.cks.length<12)return;
+  const D=S.cks.map(s=>({...s})),W=innerWidth,H=innerHeight;
+  const me=(mm,bi)=>q(D.map(s=>{const o=pred(mm,s.b);return Math.hypot((cl(o[0]+bi[0])-s.x)*W,(cl(o[1]+bi[1])-s.y)*H)}),.5);
+  try{
+    const e0=me(m,S.bias),n=resync(m,D);n.res=m.res;       /* نُبقي تصحيحات المعايرة المحلية */
+    const e1=me(n,[0,0]);
+    if(isFinite(e1)&&e1<=e0*1.03+1){S.mdl=n;S.bias=[0,0];S.ac.fit++}   /* نقبل فقط إن لم يسوء الخطأ على النقرات */
+  }catch(err){console.error(err)}
+}
 function qshow(){
-  $('qi').textContent="ثقة التتبع "+Math.round(S.conf*100)+"% · اتفاق العينين ±"+Math.round(S.dis/2)+" بكسل · تصحيحات النقر "+S.ad.n+" · إطارات مرفوضة "+S.spk
+  $('qi').textContent="ثقة التتبع "+Math.round(S.conf*100)+"% · اتفاق العينين ±"+Math.round(S.dis/2)+" بكسل · تصحيحات النقر "+S.ad.n+" · إعادة ضبط تلقائي "+S.ac.fit+" · إطارات مرفوضة "+S.spk+" · "+Math.round(S.fps)+" إطار/ث"
     +(S.out?" · ⚠ أنت خارج وضع المعايرة (اقترب/ارجع لوضعك أو زامن)":"")+(S.needSync?" · ⚠ يُنصح بالمزامنة":"");
   $('qi').style.color=S.conf<.4||S.out?'#c0392b':'';
+  if(camStream&&video.videoWidth)$('camInfo').textContent=camTxt();
+  if(TZ.on)$('tzq').textContent="ثقة "+Math.round(S.conf*100)+"% · "+(FX.m==='sac'?'قفزة':'تثبيت')+" · "+Math.round(S.fps)+" إطار/ث";
 }
 
 /* ---------- synthetic mouse ---------- */
@@ -938,6 +1123,7 @@ const ev=(t,el,x,y)=>el.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:
 const pos=()=>[S.nx*innerWidth,S.ny*innerHeight];
 function press(){
   if(S.hist.length){[S.nx,S.ny]=S.hist[0];fx.x=S.nx*innerWidth;fy.x=S.ny*innerHeight}
+  S.pf=S.fh.slice();
   S.pressed=true;cur.classList.add('down');$('box').classList.add('down');draw();
   const [x,y]=pos();tgt=document.elementFromPoint(x,y);adapt(tgt,x,y);
   if(tgt){tgt.focus?.();ev('mousedown',tgt,x,y)}
@@ -947,24 +1133,26 @@ function release(){
   S.pressed=false;cur.classList.remove('down');$('box').classList.remove('down');
   const [x,y]=pos(),el=document.elementFromPoint(x,y);
   if(el)ev('mouseup',el,x,y);
-  if(tgt&&el===tgt)tgt.click?.();
+  if(tgt&&el===tgt){tgt.click?.();learnClick(x,y)}
+  FX.seed(x,y);cur.classList.remove('sac');
   tgt=null;$('pst').textContent="مفلت";$('pst').classList.remove('on');
 }
 function draw(){
   if(!S.vis)return;
-  const [x,y]=pos();cur.style.display='block';cur.style.left=x+'px';cur.style.top=y+'px';
+  const [x,y]=pos();cur.style.display='block';cur.style.left=x+'px';cur.style.top=y+'px';if(TZ.on)TZ.pt(x,y);
   $('dot').style.left=S.nx*100+'%';$('dot').style.top=S.ny*100+'%';$('dot').classList.add('vis');
   if(S.pressed)ev('mousemove',document.elementFromPoint(x,y)||document.body,x,y);
 }
 function hide(){
   if(S.pressed)release();
-  S.vis=false;S.warm=0;S.hist=[];IT.reset();cur.style.display='none';$('dot').classList.remove('vis');
+  S.vis=false;S.warm=0;S.hist=[];S.fh=[];FX.reset();IT.reset();cur.style.display='none';$('dot').classList.remove('vis');
 }
 function hardReset(){hide();S.raw=[];fx=new OE();fy=new OE();say("تمت إعادة الضبط بعد 3 ثوانٍ. افتح عينيك وانظر للهدف.")}
 
 /* ---------- per-frame ---------- */
 function frame(r,ts){
   const dt=Math.min(.1,Math.max(.01,(ts-S.lt)/1000));S.lt=ts;
+  S.fps+=.05*(1/dt-S.fps);S.hl=Math.max(6,Math.min(16,Math.round(.24*S.fps)));S.skN=Math.max(3,Math.round(.1*S.fps));IT.hold=S.skN;
   const L=r.faceLandmarks?.[0];let blink=0,b=0,bL=0,bR=0;S.eb=null;
   if(L){const bs=r.faceBlendshapes[0].categories,g=n=>bs.find(c=>c.categoryName===n)?.score||0;
     bL=g('eyeBlinkLeft');bR=g('eyeBlinkRight');blink=Math.min(bL,bR);b=Math.max(g('browOuterUpLeft'),g('browOuterUpRight'));
@@ -982,7 +1170,7 @@ function frame(r,ts){
   const wide=L&&(Math.abs(S.tel.yaw)>50||Math.abs(S.tel.pit)>45);
   if(!L||blink>S.bt||wide){
     if(S.cs===null)S.cs=ts;
-    const dur=ts-S.cs;S.skip=3;
+    const dur=ts-S.cs;S.skip=S.skN;
     if(dur>150&&S.vis){hide();say(wide?"الرأس ملتف أكثر من اللازم — المؤشر مخفي.":L?"العين مغمضة — المؤشر مخفي.":"لا أرى وجهك — المؤشر مخفي.")}
     if(dur>=3000&&!S.did3){S.did3=true;hardReset()}
     return;
@@ -1006,37 +1194,77 @@ function frame(r,ts){
   if(!S.vis){                              /* الظهور مباشرة في مكان النظر */
     if(++S.warm<4)return;
     S.nx=mp[0];S.ny=mp[1];fx=new OE();fy=new OE();fx.f(S.nx*innerWidth,dt);fy.f(S.ny*innerHeight,dt);
-    S.vis=true;S.hist=[];say("المؤشر يتبع نظرك. ارفع الحاجب للضغط.");draw();return;
+    S.vis=true;S.hist=[];S.fh=[];FX.seed(S.nx*innerWidth,S.ny*innerHeight);say("المؤشر يتبع نظرك. ارفع الحاجب للضغط.");draw();return;
   }
   if(S.pressed||b<S.base+(t.on-S.base)*.5){
-    const nx=fx.f(mp[0]*innerWidth,dt)/innerWidth,ny=fy.f(mp[1]*innerHeight,dt)/innerHeight;
-    if(S.pressed||Math.hypot((nx-S.nx)*innerWidth,(ny-S.ny)*innerHeight)>4){S.nx=nx;S.ny=ny}   /* قفل التثبيت: يلغي الاهتزاز الصغير */
-    S.hist.push([S.nx,S.ny]);if(S.hist.length>8)S.hist.shift();
+    const mx=mp[0]*innerWidth,my=mp[1]*innerHeight;
+    if(S.pressed){S.nx=fx.f(mx,dt)/innerWidth;S.ny=fy.f(my,dt)/innerHeight}                 /* أثناء السحب: مرشّح ناعم */
+    else{const r=FX.step(mx,my,dt);S.nx=r[0]/innerWidth;S.ny=r[1]/innerHeight;fx.x=r[0];fy.x=r[1];fx.dx=fy.dx=0}   /* تثبيت/قفزة */
+    S.hist.push([S.nx,S.ny]);S.fh.push(fs||f);
+    while(S.hist.length>S.hl){S.hist.shift();S.fh.shift()}
+    cur.classList.toggle('sac',FX.m==='sac'&&!S.pressed);
   }
   if(!S.pressed&&b>t.on)press();else if(S.pressed&&b<t.off)release();
   draw();
 }
 
 /* ---------- start ---------- */
-let last=-1;
-function loop(){
-  if(video.readyState>=2&&video.currentTime!==last){last=video.currentTime;try{frame(lm.detectForVideo(video,performance.now()),performance.now())}catch(e){console.error(e);$('qi').textContent='خطأ داخلي: '+(e.message||e)}}
-  requestAnimationFrame(loop);
+const CAMQ={'4k':[3840,2160],'2k':[2560,1440],'1080':[1920,1080],'720':[1280,720]},camSel=$('camq'),CAMLBL={};
+[...camSel.options].forEach(o=>CAMLBL[o.value]=o.textContent);
+let camStream=null,looping=false,last=-1;
+const camTxt=()=>video.videoWidth?(video.videoWidth+'×'+video.videoHeight+' @ '+Math.round(S.fps)+' إطار/ث'):'—';
+/* يعطّل الخيارات التي لا تدعمها كاميرتك، ويعيد true إن اضطر لتغيير الخيار المحدد */
+function capMark(tr){
+  const c=tr.getCapabilities?tr.getCapabilities():null;if(!c||!c.width||!c.height)return false;
+  [...camSel.options].forEach(o=>{const [W,H]=CAMQ[o.value],ok=c.width.max>=W&&c.height.max>=H;o.disabled=!ok;o.textContent=CAMLBL[o.value]+(ok?'':' — غير مدعومة في جهازك')});
+  if(camSel.selectedOptions[0]&&camSel.selectedOptions[0].disabled){
+    const k=['4k','2k','1080','720'].find(v=>!camSel.querySelector('option[value="'+v+'"]').disabled);
+    if(k){camSel.value=k;return true}
+  }
+  return false;
 }
+async function openCam(retry){
+  if(camStream)camStream.getTracks().forEach(t=>t.stop());
+  const [w,h]=CAMQ[camSel.value]||CAMQ['1080'];
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:60},facingMode:'user'}})}
+  catch(e){camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:w},height:{ideal:h},facingMode:'user'}})}
+  video.srcObject=camStream;await video.play();
+  const tr=camStream.getVideoTracks()[0];
+  if(capMark(tr)&&!retry)return openCam(true);
+  const se=tr.getSettings?tr.getSettings():{};
+  last=-1;if(se.frameRate)S.fps=se.frameRate;
+  $('camInfo').textContent=camTxt();
+}
+function pump(){
+  try{
+    if(video.readyState>=2&&video.currentTime!==last){last=video.currentTime;const ts=performance.now();frame(lm.detectForVideo(video,ts),ts)}
+  }catch(e){console.error(e);$('qi').textContent='خطأ داخلي: '+(e.message||e)}
+  nextF();
+}
+const nextF=()=>video.requestVideoFrameCallback?video.requestVideoFrameCallback(pump):requestAnimationFrame(pump);
+function loop(){if(looping)return;looping=true;nextF()}
 $('bStart').onclick=async()=>{
   $('bStart').disabled=true;say("جارٍ تحميل نموذج تتبّع الوجه (يحتاج إنترنت)…");
   try{
     const fs=await FilesetResolver.forVisionTasks(WASM);
     const o=d=>({baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
     try{lm=await FaceLandmarker.createFromOptions(fs,o('GPU'))}catch(e){lm=await FaceLandmarker.createFromOptions(fs,o('CPU'))}
-    video.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}});
-    await video.play();$('bCal').disabled=false;
-    say("الكاميرا تعمل. اضغط «ملء الشاشة» (اختياري) ثم «معايرة الشاشة».");loop();
+    await openCam();$('bCal').disabled=false;
+    say("الكاميرا تعمل ("+camTxt()+"). اضغط «ملء الشاشة» (اختياري) ثم «معايرة الشاشة».");loop();
   }catch(e){say("تعذّر التشغيل: "+(e.message||e)+" — تأكد من السماح بالكاميرا ومن الاتصال بالإنترنت.");$('bStart').disabled=false}
+};
+camSel.onchange=async()=>{
+  if(!camStream)return;
+  if(S.calib){say("انتظر حتى تنتهي المعايرة ثم غيّر جودة الكاميرا.");return}
+  try{
+    await openCam();IT.eye.forEach(e=>{e.r=0;e.k=1});IT.reset();
+    if(S.mdl){S.mdl=null;S.smp=[];S.cks=[];['bRef','bSync','bTest'].forEach(i=>$(i).disabled=true);hide();closeTest();say("تغيّرت جودة الكاميرا ("+camTxt()+") — أعد المعايرة.")}
+    else say("جودة الكاميرا: "+camTxt());
+  }catch(e){say("تعذّر تغيير الجودة: "+(e.message||e))}
 };
 $('bCal').onclick=calibrate;$('bRef').onclick=refine;$('bSync').onclick=syncNow;
 $('bFs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-addEventListener('resize',()=>{scr();if(RG.on)sizeCv();if(S.mdl&&!S.calib){S.mdl=null;S.smp=[];$('bRef').disabled=true;$('bSync').disabled=true;hide();say("تغيّر حجم النافذة — أعد المعايرة.")}});
+addEventListener('resize',()=>{scr();if(RG.on)sizeCv();if(S.mdl&&!S.calib){S.mdl=null;S.smp=[];S.cks=[];$('bRef').disabled=true;$('bSync').disabled=true;$('bTest').disabled=true;hide();closeTest();say("تغيّر حجم النافذة — أعد المعايرة.")}});
 
 /* ---------- demo ---------- */
 document.querySelectorAll('.stage button').forEach(b=>b.addEventListener('click',()=>{
@@ -1047,6 +1275,77 @@ document.addEventListener('mousemove',e=>{if(!off)return;const r=st.getBoundingC
   dg.style.left=Math.max(0,Math.min(r.width-70,e.clientX-r.left-off[0]))+'px';
   dg.style.top=Math.max(0,Math.min(r.height-70,e.clientY-r.top-off[1]))+'px'});
 document.addEventListener('mouseup',()=>off=null);
+
+/* ---------- منطقة الاختبار: شاشة سوداء فيها كل ما تحتاج تجربته ---------- */
+const TZ={on:false,hit:0,miss:0,err:[],tms:[],t0:0,dot:null,drop:0,tr:[],hasTr:false};
+const tz=$('tz'),tzdot=$('tzdot'),tzcv=$('tzcv'),tzx=tzcv.getContext('2d');
+function tzStats(){
+  const n=TZ.hit+TZ.miss,m=TZ.err.length?Math.round(TZ.err.reduce((a,v)=>a+v,0)/TZ.err.length):0,
+    t=TZ.tms.length?(TZ.tms.reduce((a,v)=>a+v,0)/TZ.tms.length/1000).toFixed(1):'—';
+  $('tzst').textContent='إصابات '+TZ.hit+' · أخطاء '+TZ.miss+(n?' · '+Math.round(100*TZ.hit/n)+'%':'')+' · متوسط الانحراف '+m+' بكسل · زمن الوصول '+t+' ث';
+}
+function tzPing(x,y,ok){const d=document.createElement('div');d.className='ping '+(ok?'ok':'bad');d.style.left=x+'px';d.style.top=y+'px';tz.appendChild(d);setTimeout(()=>d.remove(),650)}
+function tzSpawn(){
+  if(!TZ.on)return;
+  const sz=+$('tzsz').value,W=innerWidth,H=innerHeight,y0=$('tzbar').offsetHeight+sz/2+24;
+  let y1=H-250-sz/2;if(y1<y0+40)y1=y0+40;
+  let x,y,n=0;
+  do{x=sz/2+16+Math.random()*(W-sz-32);y=y0+Math.random()*(y1-y0);n++}
+  while(TZ.dot&&Math.hypot(x-TZ.dot.x,y-TZ.dot.y)<Math.min(W,H)*.25&&n<20);
+  TZ.dot={x,y,sz};tzdot.classList.remove('hit');
+  Object.assign(tzdot.style,{left:x+'px',top:y+'px',width:sz+'px',height:sz+'px',display:'block'});
+  TZ.t0=performance.now();
+}
+function openTest(){
+  if(!S.mdl)return;
+  tz.classList.add('on');TZ.on=true;tzcv.width=innerWidth;tzcv.height=innerHeight;tzStats();tzSpawn();
+}
+function closeTest(){
+  tz.classList.remove('on');TZ.on=false;TZ.dot=null;tzdot.style.display='none';TZ.tr=[];tzx.clearRect(0,0,tzcv.width,tzcv.height);
+}
+TZ.pt=(x,y)=>{
+  if(!$('tzTrail').checked){if(TZ.hasTr){tzx.clearRect(0,0,tzcv.width,tzcv.height);TZ.hasTr=false;TZ.tr=[]}return}
+  TZ.tr.push([x,y,FX.m==='sac']);if(TZ.tr.length>60)TZ.tr.shift();
+  tzx.clearRect(0,0,tzcv.width,tzcv.height);tzx.lineWidth=3;tzx.lineCap='round';
+  for(let i=1;i<TZ.tr.length;i++){tzx.strokeStyle=(TZ.tr[i][2]?'rgba(255,159,28,':'rgba(77,226,255,')+(i/TZ.tr.length)+')';
+    tzx.beginPath();tzx.moveTo(TZ.tr[i-1][0],TZ.tr[i-1][1]);tzx.lineTo(TZ.tr[i][0],TZ.tr[i][1]);tzx.stroke()}
+  TZ.hasTr=true;
+};
+$('bTest').onclick=openTest;$('tzExit').onclick=closeTest;$('tzsz').onchange=tzSpawn;
+$('tzReset').onclick=()=>{TZ.hit=TZ.miss=TZ.drop=0;TZ.err=[];TZ.tms=[];$('tzdz').textContent='أفلت هنا';tzStats()};
+$('tzSync').onclick=()=>{closeTest();syncNow()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&TZ.on)closeTest()});
+/* النقطة: الإصابة والانحراف يُقاسان لحظة الضغط */
+tz.addEventListener('mousedown',e=>{
+  if(!TZ.dot)return;
+  const d=Math.hypot(e.clientX-TZ.dot.x,e.clientY-TZ.dot.y),inside=d<=TZ.dot.sz/2+6;
+  if(!inside&&e.target.closest('button,#tzdg,#tzsl,select,label,input'))return;
+  TZ.err.push(d);
+  if(inside){TZ.hit++;TZ.tms.push(performance.now()-TZ.t0);tzPing(TZ.dot.x,TZ.dot.y,true);tzdot.classList.add('hit');TZ.dot=null;setTimeout(tzSpawn,450)}
+  else{TZ.miss++;tzPing(e.clientX,e.clientY,false)}
+  tzStats();
+});
+/* أزرار بعدّادات (الزوايا + ثلاثة أحجام) */
+tz.querySelectorAll('.cnt').forEach(b=>{b.dataset.n=0;b.addEventListener('click',()=>{b.dataset.n=+b.dataset.n+1;b.textContent=b.dataset.l+' '+b.dataset.n;b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),450)})});
+tz.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('on')));
+/* سحب وإفلات */
+const tdg=$('tzdg'),tdz=$('tzdz');let tdo=null;
+tdg.addEventListener('mousedown',e=>{const r=tdg.getBoundingClientRect();tdo=[e.clientX-r.left,e.clientY-r.top];tdg.style.bottom='auto';tdg.style.left=r.left+'px';tdg.style.top=r.top+'px'});
+document.addEventListener('mousemove',e=>{if(!tdo)return;
+  tdg.style.left=Math.max(0,Math.min(innerWidth-tdg.offsetWidth,e.clientX-tdo[0]))+'px';
+  tdg.style.top=Math.max(0,Math.min(innerHeight-tdg.offsetHeight,e.clientY-tdo[1]))+'px'});
+document.addEventListener('mouseup',()=>{
+  if(!tdo)return;tdo=null;
+  const a=tdg.getBoundingClientRect(),b=tdz.getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;
+  if(cx>b.left&&cx<b.right&&cy>b.top&&cy<b.bottom){TZ.drop++;tdz.classList.add('flash');setTimeout(()=>tdz.classList.remove('flash'),500);tdz.textContent='✓ '+TZ.drop}
+  tdg.style.left=tdg.style.top=tdg.style.bottom='';
+});
+/* شريط تمرير */
+const tsl=$('tzsl');let tsd=false;
+const setSl=x=>{const r=tsl.getBoundingClientRect(),v=Math.max(0,Math.min(1,(x-r.left)/r.width));$('tzth').style.left=v*100+'%';$('tzslv').textContent=Math.round(v*100)};
+tsl.addEventListener('mousedown',e=>{tsd=true;setSl(e.clientX)});
+document.addEventListener('mousemove',e=>{if(tsd)setSl(e.clientX)});
+document.addEventListener('mouseup',()=>tsd=false);
 
 </script>
 </body>
